@@ -444,6 +444,13 @@ main{background:transparent}
 :root[data-sblight] #sb :is(.ng,.g-st) button.on{background:var(--card);color:#1c2433;box-shadow:0 1px 4px #0002}
 
 .x-dot{box-shadow:0 0 0 2px var(--sb)}
+.lh{display:none}
+@media print{.lh{display:flex;align-items:center;gap:14px;padding:0 0 10px;margin:0 0 14px;border-bottom:3px solid #1c3d6e;color:#000}.lh img{width:68px;height:68px;object-fit:contain}.lh b{font-size:20px;display:block;letter-spacing:.02em;text-transform:uppercase}.lh small{display:block;font-size:12px;color:#333}}
+.x-up{align-items:center;margin-bottom:10px}
+.up-t input,.up-t select{width:100%;min-width:92px;padding:6px 8px}
+.up-t td.up-w{background:color-mix(in srgb,#f5a623 24%,transparent)}
+.up-t tr.up-bad td{background:color-mix(in srgb,#e5484d 13%,transparent)}
+.up-m{font-size:12px;color:var(--mu);min-width:150px}
 </style>
 </head>
 <body>
@@ -2260,6 +2267,8 @@ body{font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--te
 .header-right{margin-left:auto;display:flex;gap:8px;align-items:center;}
 .hdr-btn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:5px 12px;border-radius:6px;cursor:pointer;font:inherit;font-size:.8rem;}
 .hdr-btn:hover{color:var(--text);}
+.letterhead{display:flex;align-items:center;gap:14px;padding:0 0 14px;margin-bottom:18px;border-bottom:3px solid var(--accent)}.letterhead img{width:68px;height:68px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}.letterhead b{display:block;font-size:1.2rem;letter-spacing:.03em;text-transform:uppercase}.letterhead small{display:block;color:var(--muted)}
+@media print{body{background:#fff!important;color:#000!important}.letterhead{border-color:#000}.letterhead b,.letterhead small{color:#000!important}.hdr-btn{display:none!important}}
 .mode-tag{font-size:.75rem;padding:3px 9px;border-radius:12px;font-weight:600;border:1px solid var(--border);color:var(--muted);}
 .container{max-width:860px;margin:auto;padding:22px 18px 130px;}
 .quiz-intro{margin-bottom:20px;}
@@ -2387,7 +2396,7 @@ body{font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--te
   </div>
 </div>
 <header class="site-header">
-  <div class="logo-icon">🏫</div>
+  <div class="logo-icon" style="background:#fff;padding:2px"><img src="${logoSrc()}" alt="" style="width:100%;height:100%;object-fit:contain"></div>
   <span class="site-name" id="siteName">QUIZ / ASSESSMENT</span>
   <span class="mode-tag" id="modeTag">PRACTICE</span>
   <div class="header-right">
@@ -2395,6 +2404,7 @@ body{font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--te
   </div>
 </header>
 <div class="container">
+  <div class="letterhead"><img src="${logoSrc()}" alt="School logo"><div><b>${esc(sch().name || 'Calvary Group of Schools')}</b><small>Motto: All-Round Excellence</small><small>${[sch().addr, sch().phone, sch().email].filter(Boolean).map(esc).join(' · ')}</small></div></div>
   <section class="quiz-intro">
     <h1 class="quiz-title" id="quizTitle">Quiz Title</h1>
     <p class="quiz-topic" id="quizTopic">Topic derived from the supplied notes</p>
@@ -3300,7 +3310,7 @@ login();
   const printTable = (title, d) => {
     const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.append(f);
     const w = f.contentWindow.document;
-    w.write(`<title>${esc(title)}</title><style>body{font:12px system-ui;padding:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left}</style><h2>Calvary Group of Schools · ${esc(title)}</h2><table><tr>${d.h.map(x => `<th>${esc(x)}</th>`).join('')}</tr>${d.r.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`);
+    w.write(`<title>${esc(title)}</title><style>body{font:12px system-ui;padding:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left}.lh{display:flex;align-items:center;gap:14px;border-bottom:3px solid #1c3d6e;padding-bottom:10px;margin-bottom:14px}.lh img{width:68px;height:68px;object-fit:contain}.lh b{font-size:20px;text-transform:uppercase;display:block}.lh small{display:block;color:#333}</style><div class="lh"><img src="${logoSrc()}" alt=""><div><b>${esc(sch().name || 'Calvary Group of Schools')}</b><small>Motto: All-Round Excellence</small><small>${[sch().addr, sch().phone, sch().email].filter(Boolean).map(esc).join(' · ')}</small></div></div><h3>${esc(title)} · ${today()}</h3><table><tr>${d.h.map(x => `<th>${esc(x)}</th>`).join('')}</tr>${d.r.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`);
     w.close(); f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 1500);
   };
   const addExport = () => {
@@ -3377,6 +3387,279 @@ login();
   };
   new MutationObserver(() => { if (!busy) { busy = true; requestAnimationFrame(tick); } }).observe($('#root'), {childList:true, subtree:true});
   tick();
+})();
+
+/* ============================================================
+   V17 ADD-ONS: school letterhead on every printout + smart upload
+   (photo / scan / PDF / Excel / CSV -> reviewed -> auto-filled)
+   ============================================================ */
+(() => {
+  // ---------- Letterhead on every printed modal ----------
+  const lhHTML = () => { const c = sch(); return `<div class="lh"><img src="${logoSrc()}" alt=""><div><b>${esc(c.name || 'Calvary Group of Schools')}</b><small>Motto: All-Round Excellence</small><small>${[c.addr, c.phone, c.email].filter(Boolean).map(esc).join(' · ')}</small></div></div>`; };
+  addEventListener('beforeprint', () => document.querySelectorAll('.ov .md').forEach(m => {
+    if (m.querySelector('.lh') || m.querySelector('img[class*="logo"]')) return;
+    m.insertAdjacentHTML('afterbegin', lhHTML()); m.dataset.lh = '1';
+  }));
+  addEventListener('afterprint', () => document.querySelectorAll('.md[data-lh]').forEach(m => { m.querySelector(':scope > .lh')?.remove(); delete m.dataset.lh; }));
+
+  // ---------- helpers ----------
+  const N = t => String(t || '').toLowerCase().replace(/\b(mr|mrs|miss|ms|master|dr|chief|alhaji|alhaja|engr|pastor)\b\.?/g, '').replace(/[^a-z\s']/g, ' ').replace(/\s+/g, ' ').trim();
+  const lev = (a, b) => { const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n); let p = Array.from({length:n + 1}, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
+  const rat = (a, b) => 1 - lev(a, b) / Math.max(a.length, b.length, 1);
+  const sim = (x, y) => {
+    const a = N(x), b = N(y); if (!a || !b) return 0;
+    const A = a.split(' '), B = b.split(' '), s1 = rat([...A].sort().join(' '), [...B].sort().join(' '));
+    const [S1, S2] = A.length <= B.length ? [A, B] : [B, A];
+    const tok = S1.reduce((t, u) => t + Math.max(...S2.map(v => rat(u, v))), 0) / S1.length * (S1.length === S2.length ? 1 : .93);
+    return Math.max(s1, tok * .98);
+  };
+  const tcase = s => (s === s.toUpperCase() || s === s.toLowerCase()) ? s.replace(/\w\S*/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase()) : s;
+  const cleanName = s => tcase(String(s || '').replace(/^\s*\d+\s*[.)\-:]?\s+/, '').replace(/[|_\\/~=]+/g, ' ').replace(/\s+/g, ' ').replace(/^[^A-Za-z]+|[^A-Za-z.'\-\s]+$/g, '').trim());
+  const fixDigits = t => String(t || '').replace(/[Oo°]/g, '0').replace(/[lI|!]/g, '1').replace(/[Ss]/g, '5').replace(/B/g, '8').replace(/Z/g, '2').replace(/[^\d]/g, '');
+  const phone = t => { let d = fixDigits(t); if (d.startsWith('234') && d.length === 13) d = '0' + d.slice(3); else if (d.length === 10 && d[0] !== '0') d = '0' + d; return d; };
+  const num = t => { const d = String(t || '').trim().replace(/[Oo]/g, '0').replace(/[lI|]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/,/g, '.').replace(/[^\d.]/g, ''); return d === '' || isNaN(+d) ? null : +d; };
+  const money = t => { const d = String(t || '').replace(/[₦]|NGN|\bN(?=\d)/gi, '').replace(/\.00?\b/, '').replace(/[Oo]/g, '0').replace(/[lI|]/g, '1').replace(/[^\d]/g, ''); return d === '' ? null : +d; };
+  const isoDate = t => { const m = String(t || '').match(/(\d{1,4})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{2,4})/); if (!m) return ''; let [, a, b, c] = m.map(Number); let y, mo, d; if (String(m[1]).length === 4) { y = a; mo = b; d = c; } else { d = a; mo = b; y = c < 100 ? 2000 + c : c; } return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
+  const WORDN = {one:1, two:2, three:3, four:4, five:5, six:6};
+  const cls = v => {
+    const raw = String(v || ''); let c = parseClass(raw); if (c) return {v:c, s:1};
+    let t = raw.toLowerCase().replace(/\b(one|two|three|four|five|six)\b/g, w => WORDN[w]).replace(/[.,]/g, ' ');
+    t = t.replace(/\b(?:primary|prim|pri|pry|p)\s*([1-6])\b/, 'primary $1').replace(/\b(?:jss|jsss|junior\s*secondary)\s*([1-3])\b/, 'jss $1').replace(/\b(?:sss|ss|senior\s*secondary)\s*([1-3])\b/, 'sss $1').replace(/\bnur\w*/, 'nursery');
+    c = parseClass(t); if (c) return {v:c, s:.95};
+    const r = CL.map(x => ({x, s:rat(x.toLowerCase().replace(/\s/g, ''), t.replace(/\s/g, ''))})).sort((a, b) => b.s - a.s)[0];
+    return r && r.s >= .8 ? {v:r.x, s:r.s} : {v:'', s:0};
+  };
+  const STAT = v => { const t = String(v || '').trim().toLowerCase(); if (/^(p|present|✓|✔|√|v|yes|1|\/)$/.test(t)) return 'Present'; if (/^(a|absent|x|✗|✘|0|no|ab)$/.test(t)) return 'Absent'; if (/^(l|late|lt)$/.test(t)) return 'Late'; return ''; };
+  const METH = v => { const t = String(v || '').toLowerCase(); return /cash/.test(t) ? 'Cash' : /trans|trf|bank|online|neft|nip/.test(t) ? 'Transfer' : /pos|card/.test(t) ? 'POS' : /chequ|check/.test(t) ? 'Cheque' : ''; };
+
+  // ---------- file readers ----------
+  const loaded = {};
+  const loadJS = src => new Promise((res, rej) => { if (loaded[src]) return res(); const s = document.createElement('script'); s.src = src; s.onload = () => { loaded[src] = 1; res(); }; s.onerror = () => rej(new Error('Could not load a reading tool. Check your internet connection and try again.')); document.head.append(s); });
+  const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', PDFW = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js', XLS = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  const cell = (t, c = 100) => ({t:String(t ?? '').trim(), c});
+
+  const parseCSV = txt => {
+    const cnt = ch => (txt.match(new RegExp(ch === '\t' ? '\t' : '\\' + ch, 'g')) || []).length;
+    const d = cnt('\t') > Math.max(cnt(','), cnt(';')) ? '\t' : cnt(';') > cnt(',') ? ';' : ',';
+    const rows = []; let row = [], cur = '', q = false;
+    for (let i = 0; i < txt.length; i++) { const ch = txt[i];
+      if (q) { if (ch === '"' && txt[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === d) { row.push(cur); cur = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && txt[i + 1] === '\n') i++; row.push(cur); cur = ''; rows.push(row); row = []; }
+      else cur += ch; }
+    if (cur || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(r => r.some(x => x.trim())).map(r => r.map(x => cell(x)));
+  };
+
+  // words -> rows -> columns
+  const toGrid = words => {
+    words = words.filter(w => w.t && w.t.trim()); if (!words.length) return [];
+    const hs = words.map(w => w.y1 - w.y0).sort((a, b) => a - b), mh = hs[Math.floor(hs.length / 2)] || 10;
+    words.sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1));
+    const rows = []; words.forEach(w => { const yc = (w.y0 + w.y1) / 2, r = rows[rows.length - 1]; if (r && Math.abs(yc - r.yc) < mh * .7) { r.w.push(w); r.yc = r.w.reduce((a, x) => a + (x.y0 + x.y1) / 2, 0) / r.w.length; } else rows.push({yc, w:[w]}); });
+    const lines = rows.map(r => { r.w.sort((a, b) => a.x0 - b.x0); const cs = []; r.w.forEach(w => { const l = cs[cs.length - 1]; if (l && w.x0 - l.x1 <= mh * 1.1) { l.t += ' ' + w.t; l.x1 = w.x1; l.cs.push(w.c); } else cs.push({t:w.t, x0:w.x0, x1:w.x1, cs:[w.c]}); }); return cs; });
+    const ref = lines.reduce((a, b) => b.length > a.length ? b : a, []);
+    const anchors = ref.map(c => (c.x0 + c.x1) / 2);
+    return lines.map(cs => { const out = anchors.map(() => ({t:'', cs:[]})); cs.forEach(c => { const xc = (c.x0 + c.x1) / 2; let k = 0; anchors.forEach((a, i) => { if (Math.abs(a - xc) < Math.abs(anchors[k] - xc)) k = i; }); out[k].t = (out[k].t + ' ' + c.t).trim(); out[k].cs.push(...c.cs); }); return out.map(o => cell(o.t, o.cs.length ? Math.round(o.cs.reduce((a, b) => a + b, 0) / o.cs.length) : 100)); });
+  };
+
+  // image clean-up: scale, rotate, even out lighting, boost contrast
+  const prep = (bmp, rot, enh) => {
+    const sw = rot % 180 ? bmp.height : bmp.width, sh = rot % 180 ? bmp.width : bmp.height;
+    const k = Math.min(3, 2400 / Math.max(sw, sh)), w = Math.round(sw * k), h = Math.round(sh * k);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d', {willReadFrequently:true});
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); x.rotate(rot * Math.PI / 180);
+    const dw = bmp.width * k, dh = bmp.height * k; x.drawImage(bmp, -dw / 2, -dh / 2, dw, dh);
+    if (!enh) return cv;
+    const im = x.getImageData(0, 0, w, h), d = im.data, g = new Uint8ClampedArray(w * h);
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
+    const W = w + 1, I = new Uint32Array(W * (h + 1));
+    for (let y = 1; y <= h; y++) { let rs = 0; for (let xx = 1; xx <= w; xx++) { rs += g[(y - 1) * w + xx - 1]; I[y * W + xx] = I[(y - 1) * W + xx] + rs; } }
+    const r = Math.max(12, Math.round(w / 40));
+    for (let y = 0; y < h; y++) { const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+      for (let xx = 0; xx < w; xx++) { const x0 = Math.max(0, xx - r), x1 = Math.min(w, xx + r + 1), m = (I[y1 * W + x1] - I[y0 * W + x1] - I[y1 * W + x0] + I[y0 * W + x0]) / ((x1 - x0) * (y1 - y0));
+        let v = g[y * w + xx] * 218 / (m + 1); v = (v - 105) * 1.9; v = v < 0 ? 0 : v > 255 ? 255 : v; const o = (y * w + xx) * 4; d[o] = d[o + 1] = d[o + 2] = v; } }
+    x.putImageData(im, 0, 0); return cv;
+  };
+  let worker;
+  const getWorker = async log => { if (worker) return worker; await loadJS(TESS); worker = await Tesseract.createWorker('eng', 1, {logger:m => m.status === 'recognizing text' && log('Reading text… ' + Math.round(m.progress * 100) + '%')}); await worker.setParameters({tessedit_pageseg_mode:'6', preserve_interword_spaces:'1', user_defined_dpi:'300'}); return worker; };
+  const flat = d => d.words || (d.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words)));
+  const ocr = async (bmp, enh, log) => {
+    const wk = await getWorker(log); let best = null;
+    for (const rot of [0, 90, 270, 180]) {
+      const {data} = await wk.recognize(prep(bmp, rot, enh)), ws = flat(data).filter(w => w.text.trim()).map(w => ({t:w.text, x0:w.bbox.x0, x1:w.bbox.x1, y0:w.bbox.y0, y1:w.bbox.y1, c:w.confidence})), avg = ws.length ? ws.reduce((a, w) => a + w.c, 0) / ws.length : 0;
+      if (!best || avg > best.avg) best = {ws, avg}; if (avg >= 55) break; log('Photo looks sideways or faint, trying another angle…');
+    }
+    return toGrid(best.ws);
+  };
+  const readFile = async (f, enh, log) => {
+    const n = f.name.toLowerCase(), out = [];
+    if (/\.(csv|txt|tsv)$/.test(n)) return [{name:f.name, grid:parseCSV(await f.text())}];
+    if (/\.xlsx?$/.test(n)) { await loadJS(XLS); const wb = XLSX.read(await f.arrayBuffer(), {type:'array'}); return wb.SheetNames.map(s => ({name:f.name + ' · ' + s, grid:XLSX.utils.sheet_to_json(wb.Sheets[s], {header:1, defval:'', raw:false}).filter(r => r.some(x => String(x).trim())).map(r => r.map(x => cell(x)))})); }
+    if (/\.pdf$/.test(n) || f.type === 'application/pdf') {
+      await loadJS(PDFJS); pdfjsLib.GlobalWorkerOptions.workerSrc = PDFW;
+      const pdf = await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+      for (let p = 1; p <= pdf.numPages; p++) { log('Reading ' + f.name + ' page ' + p + ' of ' + pdf.numPages + '…');
+        const pg = await pdf.getPage(p), vp = pg.getViewport({scale:1}), tc = await pg.getTextContent();
+        const ws = tc.items.filter(i => i.str.trim()).map(i => ({t:i.str, x0:i.transform[4], x1:i.transform[4] + i.width, y0:vp.height - i.transform[5] - (i.height || 10), y1:vp.height - i.transform[5], c:100}));
+        if (ws.reduce((a, w) => a + w.t.length, 0) > 25) out.push({name:f.name + ' p' + p, grid:toGrid(ws)});
+        else { const v2 = pg.getViewport({scale:3}), cv = document.createElement('canvas'); cv.width = v2.width; cv.height = v2.height; await pg.render({canvasContext:cv.getContext('2d'), viewport:v2}).promise; out.push({name:f.name + ' p' + p + ' (scanned)', grid:await ocr(await createImageBitmap(cv), enh, log)}); } }
+      return out;
+    }
+    log('Reading ' + f.name + '…');
+    return [{name:f.name, grid:await ocr(await createImageBitmap(f, {imageOrientation:'from-image'}), enh, log)}];
+  };
+
+  // ---------- what each page expects ----------
+  const KINDS = {
+    stu:{title:'Students', who:['Admin'], f:[['name','Name'],['cls','Class'],['guardian','Guardian'],['phone','Phone'],['gender','Gender']],
+      al:{name:['name','student','pupil','fullname','names','surname'], cls:['class','grade','level','form'], guardian:['guardian','parent','parents','nextofkin','father','mother','sponsor'], phone:['phone','tel','telephone','mobile','contact','gsm'], gender:['gender','sex']}},
+    staff:{title:'Staff', who:['Admin'], f:[['name','Name'],['role','Role'],['subject','Subject / Dept'],['phone','Phone']],
+      al:{name:['name','staff','fullname','teacher','names'], role:['role','position','designation','post'], subject:['subject','department','dept','teaches'], phone:['phone','tel','telephone','mobile','contact','gsm']}},
+    att:{title:'Attendance', who:['Admin','Teacher'], f:[['name','Student'],['status','Status']],
+      al:{name:['name','student','pupil','fullname','names'], status:['status','attendance','present','mark','p/a','register']}},
+    res:{title:'Results', who:['Admin','Teacher'], f:[['name','Student'],['ca','CA'],['ex','Exam']],
+      al:{name:['name','student','pupil','fullname','names'], ca:['ca','c.a','test','continuous','assessment','1stca','classwork'], ex:['exam','examination','ex','final','exams']}},
+    pay:{title:'Fees', who:['Admin','Bursar'], f:[['name','Student'],['amt','Amount'],['method','Method'],['ref','Reference'],['date','Date']],
+      al:{name:['name','student','pupil','fullname','names','payer'], amt:['amount','amt','paid','payment','sum','naira'], method:['method','mode','type','channel'], ref:['ref','reference','teller','receipt','tellerno','transaction'], date:['date','paid on','datepaid']}}
+  };
+  const key = s => String(s || '').toLowerCase().replace(/[^a-z0-9\/]/g, '');
+  const autoMap = (grid, kind) => {
+    const K = KINDS[kind], fs = K.f.map(x => x[0]); let hdr = -1, best = 0, map = [];
+    grid.slice(0, 6).forEach((r, i) => { const m = []; let sc = 0; const used = new Set();
+      r.forEach((c, j) => { const h = key(c.t); let pick = ''; if (h) fs.forEach(f => { if (!used.has(f) && K.al[f].some(a => { a = key(a); return h === a || (a.length >= 3 && h.includes(a)); })) pick = pick || f; }); if (pick) { used.add(pick); sc++; } m[j] = pick; });
+      if (sc > best) { best = sc; hdr = i; map = m; } });
+    const width = Math.max(...grid.map(r => r.length), 0);
+    if (hdr < 0 || best < 1 || (best < 2 && fs.length > 2)) { hdr = -1; const first = grid.map(r => (r[0] || {}).t); const seq = first.slice(0, 5).every((v, i) => +v === i + 1); map = Array.from({length:width}, (_, j) => fs[j - (seq ? 1 : 0)] || ''); if (seq) map[0] = ''; }
+    return {hdr, map};
+  };
+
+  // ---------- matching + validation ----------
+  const matchS = (raw, roster) => {
+    raw = String(raw || '').trim(); if (!raw) return {s:null, sure:false, c:[]};
+    const id = roster.find(s => s.id.toLowerCase() === raw.toLowerCase().replace(/\s+/g, '')); if (id) return {s:id, sure:true, c:[id]};
+    const r = roster.map(s => ({s, x:sim(raw, s.name)})).sort((a, b) => b.x - a.x), a = r[0], b = r[1];
+    const sure = !!a && a.x >= .8 && (!b || a.x - b.x >= .06);
+    return {s:a && a.x >= .6 ? a.s : null, sure, c:r.slice(0, 4).map(z => z.s)};
+  };
+  const lowC = c => c < 75;
+  const PROC = {
+    stu: (f, x) => { const o = {}, e = [];
+      o.name = {v:cleanName(f.name.t), c:f.name.c}; if (!o.name.v) e.push('Missing name');
+      const c = cls(f.cls.t); o.cls = {v:c.v, c:f.cls.c, w:c.v && c.s < 1 ? 'Read as ' + c.v : ''}; if (!c.v) e.push('Class not recognised');
+      o.guardian = {v:cleanName(f.guardian.t), c:f.guardian.c};
+      const p = phone(f.phone.t); o.phone = {v:p, c:f.phone.c, w:p && !/^0\d{10}$/.test(p) ? 'Not 11 digits' : ''};
+      o.gender = {v:/^f/i.test(f.gender.t) ? 'Female' : /^m/i.test(f.gender.t) ? 'Male' : '', c:f.gender.c};
+      if (o.name.v && c.v && allS().concat(x.batch).some(s => N(s.name) === N(o.name.v) && s.cls === c.v)) e.push('Already on the list');
+      x.batch.push({name:o.name.v, cls:c.v}); return {o, e}; },
+    staff: (f, x) => { const o = {}, e = [];
+      o.name = {v:cleanName(f.name.t), c:f.name.c}; if (!o.name.v) e.push('Missing name');
+      const rl = String(f.role.t).toLowerCase(); o.role = {v:/bursar|account/.test(rl) ? 'Bursar' : /admin|head|principal|proprietor/.test(rl) ? 'Admin' : /support|clean|security|driver|cook|gate|nurse/.test(rl) ? 'Support' : 'Teacher', c:f.role.c};
+      o.subject = {v:tcase(f.subject.t), c:f.subject.c};
+      const p = phone(f.phone.t); o.phone = {v:p, c:f.phone.c}; if (!/^0\d{10}$/.test(p)) e.push('Phone must be 11 digits');
+      if (o.name.v && S.staff.concat(x.batch).some(s => N(s.name) === N(o.name.v))) e.push('Already on the list');
+      x.batch.push({name:o.name.v}); return {o, e}; },
+    att: (f, x, row) => { const o = {}, e = [], m = matchS(f.name.t, x.roster); pickS(o, row, m, f.name, e);
+      let st = STAT(f.status.t); if (!st && !f.status.t && x.blankP) st = 'Present'; o.status = {v:st, c:f.status.c}; if (!st) e.push(f.status.t ? 'Status not recognised' : 'No mark');
+      if (row.sid && x.batch.includes(row.sid)) e.push('Student listed twice'); if (row.sid) x.batch.push(row.sid); return {o, e}; },
+    res: (f, x, row) => { const o = {}, e = [], m = matchS(f.name.t, x.roster); pickS(o, row, m, f.name, e); const C = S.cfg;
+      const ca = f.ca.t === '' ? null : num(f.ca.t), ex = f.ex.t === '' ? null : num(f.ex.t);
+      o.ca = {v:ca ?? '', c:f.ca.c}; o.ex = {v:ex ?? '', c:f.ex.c};
+      if (f.ca.t !== '' && ca === null) e.push('CA not a number'); if (f.ex.t !== '' && ex === null) e.push('Exam not a number');
+      if (ca !== null && (ca < 0 || ca > C.caMax)) e.push('CA must be 0–' + C.caMax); if (ex !== null && (ex < 0 || ex > C.exMax)) e.push('Exam must be 0–' + C.exMax);
+      if (ca === null && ex === null) e.push('No scores'); if (row.sid && x.batch.includes(row.sid)) e.push('Student listed twice'); if (row.sid) x.batch.push(row.sid); return {o, e}; },
+    pay: (f, x, row) => { const o = {}, e = [], m = matchS(f.name.t, x.roster); pickS(o, row, m, f.name, e);
+      const a = money(f.amt.t); o.amt = {v:a ?? '', c:f.amt.c}; const s = row.sid && S.students.find(z => z.id === row.sid);
+      if (!a || a < 1) e.push('Amount missing'); else if (s) { const b = owe(s) - x.batch.filter(z => z.sid === s.id).reduce((t, z) => t + z.amt, 0); if (a > b) e.push(b > 0 ? 'More than balance (' + fmt(b) + ')' : 'No balance owing'); }
+      let me = METH(f.method.t) || (f.method.t ? '' : 'Cash'); o.method = {v:me, c:f.method.c, w:!f.method.t ? 'Blank, set to Cash' : ''}; if (!me) e.push('Method not recognised');
+      const rf = String(f.ref.t || '').replace(/\s/g, ''); o.ref = {v:rf, c:f.ref.c}; if (me && me !== 'Cash' && !/^[A-Za-z0-9-]{6,}$/.test(rf)) e.push('Reference needed (6+ characters)');
+      if (rf && (S.pays.some(p => (p.ref || '').toLowerCase() === rf.toLowerCase()) || x.batch.some(z => z.ref && z.ref.toLowerCase() === rf.toLowerCase()))) e.push('Reference already used');
+      const d = isoDate(f.date.t); o.date = {v:d || today(), c:f.date.c, w:f.date.t && !d ? 'Date unclear, using today' : (!f.date.t ? 'Blank, using today' : '')};
+      if (row.sid && a) x.batch.push({sid:row.sid, amt:a, ref:rf}); return {o, e}; }
+  };
+  function pickS(o, row, m, raw, e) {
+    if (row.pick === undefined) row.pick = m.s ? m.s.id : '';
+    row.sid = row.pick; row.cands = m.c.map(s => s.id); row.sure = m.sure; row.raw = raw.t;
+    o.name = {v:raw.t, c:raw.c, w:row.sid && !m.sure && row.pick === (m.s && m.s.id) ? 'Please confirm the student' : ''}; if (!row.sid) e.push('Student not found');
+  }
+
+  // ---------- apply ----------
+  const APPLY = {
+    stu: rs => { rs.forEach(r => { const v = r.o; S.students.push({id:newSid(), name:v.name.v, cls:v.cls.v, guardian:v.guardian.v || '–', phone:v.phone.v || '', gender:v.gender.v || '–', fee:0, cat:'Day'}); }); lg('Uploaded ' + rs.length + ' students from a file'); recalc(); },
+    staff: rs => { rs.forEach(r => { const v = r.o; S.staff.push({id:newTid(), name:v.name.v, role:v.role.v, subject:v.subject.v || '–', phone:v.phone.v, status:'Active', classes:[], teaches:''}); }); lg('Uploaded ' + rs.length + ' staff records from a file'); },
+    att: (rs, x) => { const d = x.date; S.att[d] = S.att[d] || {}; rs.forEach(r => { const st = r.o.status.v; S.att[d][r.sid] = st; if (st === 'Absent') { const s = S.students.find(z => z.id === r.sid), m = d + ': Absence alert → ' + s.name + ' (guardian ' + s.phone + ')'; if (!S.msgs.includes(m)) S.msgs.push(m); } });
+      if (x.blankP) x.roster.forEach(s => { if (!S.att[d][s.id]) S.att[d][s.id] = 'Present'; }); lg('Uploaded attendance for ' + x.cls + ' (' + d + ')'); },
+    res: (rs, x) => { rs.forEach(r => { const old = (S.res[r.sid] || {})[x.sub] || {}, ca = r.o.ca.v === '' ? (old.ca ?? null) : r.o.ca.v, ex = r.o.ex.v === '' ? (old.ex ?? null) : r.o.ex.v; (S.res[r.sid] = S.res[r.sid] || {})[x.sub] = {ca, ex}; }); lg('Uploaded draft results: ' + x.cls + ' ' + x.sub); },
+    pay: rs => { rs.forEach(r => { const v = r.o, s = S.students.find(z => z.id === r.sid), id = 'RCP-' + (Math.max(1000, ...S.pays.map(p => +p.id.slice(4) || 0)) + 1);
+      S.pays.push({sid:r.sid, amt:v.amt.v, method:v.method.v, ref:v.ref.v, term:S.cfg.term, ses:S.cfg.session, id, date:v.date.v, ts:Date.now(), by:role, imp:1}); lg('Payment ' + fmt(v.amt.v) + ' from ' + s.name + ' (uploaded)'); }); }
+  };
+
+  // ---------- the dialog ----------
+  function openUpload(kind) {
+    const K = KINDS[kind], X = {cls:ui.ac, date:ui.ad, sub:ui.rs, blankP:true, batch:[], roster:[]};
+    if (kind === 'res') { X.cls = ui.rc; }
+    const classes = role === 'Teacher' ? myClasses() : CL;
+    const ctrl = kind === 'att' ? `<div class="tools"><select id="up-c" aria-label="Class">${classes.map(c => `<option ${c === X.cls ? 'selected' : ''}>${c}</option>`).join('')}</select><input type="date" id="up-d" value="${X.date}" aria-label="Date"><label class="hstack"><input type="checkbox" id="up-bp" checked> Blank = Present</label></div>`
+      : kind === 'res' ? `<div class="tools"><select id="up-c" aria-label="Class">${(role === 'Teacher' ? myClasses() : CL).map(c => `<option ${c === X.cls ? 'selected' : ''}>${c}</option>`).join('')}</select><select id="up-s" aria-label="Subject">${(role === 'Teacher' ? mySubjects() : SUBJ).map(c => `<option ${c === X.sub ? 'selected' : ''}>${c}</option>`).join('')}</select></div>` : '';
+    const {o, close} = dialog(`<h3>Upload filled form · ${K.title}</h3>
+      <p class="note mb-2">Add a photo, scan, PDF, Excel or CSV file of the manually filled sheet. It is read automatically, then you check it before anything is saved.</p>
+      ${ctrl}
+      <div class="tools"><input type="file" id="up-f" multiple accept="image/*,.pdf,.csv,.tsv,.txt,.xls,.xlsx" aria-label="Files to read"><label class="hstack"><input type="checkbox" id="up-e" checked> Clean up photo first (best for phone photos)</label></div>
+      <p class="note" id="up-p" role="status"></p>
+      <div id="up-v"></div><div class="er" id="up-er" role="alert"></div>
+      <div class="row"><button class="btn g" data-g="no">Cancel</button><button class="btn g" data-g="rd" disabled>Read file(s)</button><button class="btn" data-g="ok" disabled>Apply</button></div>`, {wide:true});
+    const $o = s => o.querySelector(s), log = t => { $o('#up-p').textContent = t; };
+    let sheets = [], rows = [];
+    const ctx = () => { X.batch = []; X.roster = kind === 'pay' ? S.students : S.students.filter(s => s.cls === X.cls); X.blankP = $o('#up-bp') ? $o('#up-bp').checked : true; };
+    const build = () => {
+      ctx(); const prev = new Map(rows.map(r => [r.sh + ':' + r.i, r]));
+      rows = []; sheets.forEach((sh, si) => sh.grid.forEach((r, i) => { if (i === sh.hdr || (sh.hdr >= 0 && i < sh.hdr)) return; if (!r.some(c => c.t)) return;
+        const f = {}; K.f.forEach(([k]) => { const j = sh.map.indexOf(k); f[k] = j >= 0 && r[j] ? r[j] : {t:'', c:100}; });
+        const old = prev.get(si + ':' + i), row = {sh:si, i, f, pick:old && old.pick, on:old ? old.on : undefined, edit:old && old.edit};
+        if (row.edit) Object.keys(row.edit).forEach(k => { f[k] = {t:row.edit[k], c:100}; });
+        const res = PROC[kind](f, X, row); row.o = res.o; row.e = res.e; if (row.on === undefined) row.on = !res.e.length; if (res.e.length) row.on = false; rows.push(row); }));
+    };
+    const show = () => {
+      build(); const good = rows.filter(r => r.on && !r.e.length).length, rev = rows.filter(r => r.e.length || Object.values(r.o).some(c => c.w || lowC(c.c))).length;
+      const nameOpts = r => { const list = X.roster; return `<option value="">(not found)</option>${list.map(s => `<option value="${s.id}" ${s.id === r.sid ? 'selected' : ''}>${r.cands && r.cands.includes(s.id) ? '★ ' : ''}${esc(s.name)}${kind === 'pay' ? ' – ' + s.cls : ''}</option>`).join('')}`; };
+      $o('#up-v').innerHTML = `${sheets.map((sh, si) => `<details class="mb-2"><summary class="note">${esc(sh.name)}: which column is which? (${sh.hdr >= 0 ? 'headings found' : 'no headings found, guessed by position'})</summary><div class="tools">${sh.grid[0].map((_, j) => `<label class="hstack">${esc((sh.grid[sh.hdr >= 0 ? sh.hdr : 0][j] || {}).t || 'Col ' + (j + 1))} <select data-map="${si}:${j}"><option value="">ignore</option>${K.f.map(([k, l]) => `<option value="${k}" ${sh.map[j] === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div></details>`).join('')}
+      <p class="note"><b>${rows.length}</b> rows read · <b>${good}</b> ready · <b>${rev}</b> to check. Cells in amber were hard to read or guessed; red rows cannot be saved until fixed. Edit anything that is wrong.</p>
+      <div class="card tw" style="max-height:46vh;overflow:auto"><table class="up-t"><thead><tr><th>Use</th>${K.f.map(([, l]) => `<th>${l}</th>`).join('')}<th>Check</th></tr></thead><tbody>${rows.map((r, n) => `<tr class="${r.e.length ? 'up-bad' : ''}"><td><input type="checkbox" data-on="${n}" ${r.on ? 'checked' : ''} ${r.e.length ? 'disabled' : ''} aria-label="Use row ${n + 1}"></td>${K.f.map(([k]) => { const c = r.o[k] || {v:'', c:100}, w = c.w || lowC(c.c) ? 'up-w' : '';
+        if (k === 'name' && r.cands) return `<td class="${r.sure || r.pick ? w : 'up-w'}"><select data-pk="${n}">${nameOpts(r)}</select><small class="mu">read as “${esc(r.raw)}”</small></td>`;
+        if (k === 'status') return `<td class="${w}"><select data-ed="${n}:${k}">${['', 'Present', 'Late', 'Absent'].map(v => `<option ${v === c.v ? 'selected' : ''}>${v}</option>`).join('')}</select></td>`;
+        return `<td class="${w}" title="${esc(c.w || '')}"><input data-ed="${n}:${k}" value="${esc(c.v)}"></td>`; }).join('')}<td class="up-m">${esc(r.e.join(' · ') || Object.values(r.o).map(c => c.w).filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div>`;
+      const ap = $o('[data-g="ok"]'); ap.disabled = !good; ap.textContent = good ? 'Apply ' + good + ' row' + (good > 1 ? 's' : '') : 'Apply';
+    };
+    $o('#up-f').onchange = e => { $o('[data-g="rd"]').disabled = !e.target.files.length; };
+    ['#up-c', '#up-d', '#up-s', '#up-bp'].forEach(id => { const el = $o(id); if (el) el.onchange = () => { X.cls = $o('#up-c') ? $o('#up-c').value : X.cls; X.date = $o('#up-d') ? $o('#up-d').value : X.date; X.sub = $o('#up-s') ? $o('#up-s').value : X.sub; if (rows.length) { rows.forEach(r => { r.pick = undefined; r.on = undefined; }); show(); } }; });
+    $o('[data-g="no"]').onclick = close;
+    $o('[data-g="rd"]').onclick = async () => {
+      const files = [...$o('#up-f').files]; if (!files.length) return; const b = $o('[data-g="rd"]'); b.disabled = true; $o('#up-er').textContent = '';
+      try { sheets = []; for (const f of files) for (const s of await readFile(f, $o('#up-e').checked, log)) { if (!s.grid.length) continue; const m = autoMap(s.grid, kind); sheets.push({...s, ...m}); }
+        if (!sheets.length) throw new Error('Nothing readable was found. Try a clearer, straighter photo with good light.'); rows = []; X.cls = $o('#up-c') ? $o('#up-c').value : X.cls; X.date = $o('#up-d') ? $o('#up-d').value : X.date; X.sub = $o('#up-s') ? $o('#up-s').value : X.sub; show(); log('Done. Please check the highlighted cells below.'); }
+      catch (err) { $o('#up-er').textContent = err.message || String(err); log(''); }
+      b.disabled = false;
+    };
+    o.addEventListener('change', e => { const t = e.target;
+      if (t.dataset.map) { const [si, j] = t.dataset.map.split(':').map(Number); sheets[si].map[j] = t.value; rows = []; show(); }
+      else if (t.dataset.on) { rows[+t.dataset.on].on = t.checked; show(); }
+      else if (t.dataset.pk) { const r = rows[+t.dataset.pk]; r.pick = t.value; r.on = undefined; show(); }
+      else if (t.dataset.ed) { const [n, k] = t.dataset.ed.split(':'), r = rows[+n]; (r.edit ||= {})[k] = t.value; r.on = undefined; show(); } });
+    $o('[data-g="ok"]').onclick = () => {
+      ctx(); X.batch = []; const keep = rows.filter(r => r.on && !r.e.length);
+      if (kind === 'res') { if (!myClasses().includes(X.cls) || !mySubjects().includes(X.sub)) { $o('#up-er').textContent = 'You can only fill results for your own classes and subjects.'; return; } if (rsOf(X.cls, X.sub) !== 'draft') { $o('#up-er').textContent = 'These results are locked. Return them to draft first.'; return; } }
+      APPLY[kind](keep, X); save(); close(); render(); toast(keep.length + ' record' + (keep.length === 1 ? '' : 's') + ' added from the file' + (rows.length - keep.length ? ' · ' + (rows.length - keep.length) + ' left out' : ''));
+    };
+  }
+
+  // ---------- put the button on each fillable page ----------
+  const addUp = () => {
+    const k = ({stu:'stu', staff:'staff', att:'att', res:'res', pay:'pay'})[view], v = $('#v');
+    if (!k || !role || !v || v.querySelector('.x-up') || !KINDS[k].who.includes(role) || (k === 'att' && ui.atab === 'staff')) return;
+    v.insertAdjacentHTML('afterbegin', `<div class="tools x-up"><button class="btn g" data-x="upload" data-k="${k}">📎 Upload filled form</button><span class="note">Photo, scan, PDF, Excel or CSV is read and auto-filled for you to check</span></div>`);
+  };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-x="upload"]'); if (b) openUpload(b.dataset.k); });
+  let q = false; new MutationObserver(() => { if (!q) { q = true; requestAnimationFrame(() => { q = false; addUp(); }); } }).observe($('#root'), {childList:true, subtree:true}); addUp();
 })();
 </script>
 </body>
