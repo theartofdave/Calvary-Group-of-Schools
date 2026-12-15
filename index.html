@@ -470,7 +470,8 @@ const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE
 let supabaseReady = false;
 let supabaseSnapshot = { staff: new Map(), students: new Map(), payments: new Map() };
 let supabaseSyncQueue = Promise.resolve();
-let appStateSnapshot = null;
+let jsonTableSnapshots = {};
+let hasSyncManifest = false;
 
 /* ============================================================
    CONSTANTS
@@ -616,6 +617,28 @@ const dbRow = {
   students: x => ({ id:String(x.id), name:x.name || '', cls:x.cls || '', gender:x.gender || '', guardian:x.guardian || '', phone:x.phone || '', fee:Number(x.fee) || 0, cat:x.cat || '' }),
   payments: x => ({ id:String(x.id), sid:String(x.sid), amt:Number(x.amt) || 0, date:x.date || '', method:x.method || '', term:x.term || '', ref:x.ref || '', rev_date:x.rev?.d || null, rev_why:x.rev?.why || null, rev_by:x.rev?.by || null })
 };
+const JSON_TABLES = {
+  attendance: {table:'attendance', key:'att', kind:'map'},
+  staffAttendance: {table:'staff_attendance', key:'satt', kind:'map'},
+  results: {table:'results', key:'res', kind:'map'},
+  resultStatus: {table:'result_status', key:'rst', kind:'map'},
+  classRemarks: {table:'class_teacher_remarks', key:'cm', kind:'map'},
+  principalRemarks: {table:'principal_remarks', key:'pr', kind:'map'},
+  affectiveRatings: {table:'affective_ratings', key:'aff', kind:'map'},
+  timetable: {table:'timetable', key:'tt', kind:'map'},
+  assignments: {table:'assignments', key:'asg', kind:'array'},
+  admissions: {table:'admissions', key:'adm', kind:'array'},
+  announcements: {table:'announcements', key:'ann', kind:'array'},
+  invoices: {table:'invoices', key:'inv', kind:'array'},
+  chatMessages: {table:'chat_messages', key:'chat', kind:'array'},
+  parentMessages: {table:'parent_messages', key:'inbox', kind:'array'},
+  alerts: {table:'alerts', key:'msgs', kind:'array'},
+  archivedStudents: {table:'archived_students', key:'arch', kind:'array'},
+  activityLog: {table:'activity_log', key:'log', kind:'array'},
+  staffPunch: {table:'staff_punch', key:'staffPunch', kind:'map'},
+  schoolSettings: {table:'school_settings', key:'cfg', kind:'single'},
+  resultHistory: {table:'result_history', key:'hist', kind:'map'}
+};
 const rowKey = x => String(x.id);
 const sameRow = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -646,36 +669,46 @@ async function syncTable(table, records) {
   supabaseSnapshot[table] = current;
 }
 
-function serializableAppState() {
-  const state = {};
-  for (const [key, value] of Object.entries(S)) {
-    if (!['staff','students','pays'].includes(key)) state[key] = value;
-  }
-  return state;
+function toJsonRows(def) {
+  const value = S[def.key];
+  if (def.kind === 'single') return [{id:'main', position:0, data:value || {}}];
+  if (def.kind === 'map') return Object.entries(value || {}).map(([id, data], position) => ({id, position, data}));
+  return (value || []).map((data, position) => ({
+    id:String(data && typeof data === 'object' && data.id != null ? data.id : data && data.t ? data.t + ':' + position : position),
+    position,
+    data
+  }));
 }
 
-async function syncAppState() {
-  if (!db || !supabaseReady) return;
-  const state = serializableAppState();
-  const serialized = JSON.stringify(state);
-  if (serialized === appStateSnapshot) return;
-
-  const row = { id:'main', state, updated_at:new Date().toISOString() };
-  let result = await db.from('app_state').select('id').eq('id','main').limit(1);
-  if (result.error) {
-    if (result.error.code === '42P01' || result.error.code === 'PGRST205' || /app_state.*(does not exist|not find)/i.test(result.error.message)) {
-      console.warn('Supabase app_state table is not created yet.');
-      storageAlert('Supabase setup needed: create the app_state table using supabase_setup.sql.');
-      return;
+async function syncJsonTable(def) {
+  const current = new Map(toJsonRows(def).map(row => [row.id, row]));
+  const previous = jsonTableSnapshots[def.table];
+  for (const [id, row] of current) {
+    const old = previous.get(id);
+    if (!old) {
+      const {error} = await db.from(def.table).insert(row);
+      if (error) throw new Error(def.table + ' insert (' + id + '): ' + error.message);
+    } else if (!sameRow(row, old)) {
+      const {error} = await db.from(def.table).update(row).eq('id', id);
+      if (error) throw new Error(def.table + ' update (' + id + '): ' + error.message);
     }
-    throw new Error('app_state lookup: ' + result.error.message);
   }
+  for (const id of previous.keys()) if (!current.has(id)) {
+    const {error} = await db.from(def.table).delete().eq('id', id);
+    if (error) throw new Error(def.table + ' delete (' + id + '): ' + error.message);
+  }
+  jsonTableSnapshots[def.table] = current;
+}
 
-  result = (result.data && result.data.length)
-    ? await db.from('app_state').update(row).eq('id','main')
-    : await db.from('app_state').insert(row);
-  if (result.error) throw new Error('app_state save: ' + result.error.message);
-  appStateSnapshot = serialized;
+function applyJsonTableRows(def, rows) {
+  const sorted = rows.slice().sort((a, b) => a.position - b.position);
+  if (def.kind === 'single') {
+    if (sorted.length) S[def.key] = sorted[0].data;
+  } else if (def.kind === 'map') {
+    S[def.key] = Object.fromEntries(sorted.map(row => [row.id, row.data]));
+  } else {
+    S[def.key] = sorted.map(row => row.data);
+  }
 }
 
 function pushToSupabase() {
@@ -686,7 +719,12 @@ function pushToSupabase() {
       await syncTable('staff', S.staff || []);
       await syncTable('students', S.students || []);
       await syncTable('payments', S.pays || []);
-      await syncAppState();
+      for (const def of Object.values(JSON_TABLES)) await syncJsonTable(def);
+      if (!hasSyncManifest) {
+        const {error} = await db.from('sync_manifest').upsert({id:'main', version:1, updated_at:new Date().toISOString()});
+        if (error) throw new Error('sync_manifest save: ' + error.message);
+        hasSyncManifest = true;
+      }
       console.log('Supabase changes saved.');
       return true;
     } catch (e) {
@@ -704,37 +742,55 @@ async function loadFromSupabase() {
     return false;
   }
   try {
-    const [st, stu, pay, state] = await Promise.all([
+    const jsonDefs = Object.values(JSON_TABLES);
+    const [st, stu, pay, manifest, legacy, ...tableResults] = await Promise.all([
       db.from('staff').select('*'),
       db.from('students').select('*'),
       db.from('payments').select('*'),
-      db.from('app_state').select('id,state,updated_at').eq('id','main')
+      db.from('sync_manifest').select('id,version').eq('id','main').maybeSingle(),
+      db.from('app_state').select('id,state').eq('id','main').maybeSingle(),
+      ...jsonDefs.map(def => db.from(def.table).select('id,position,data').order('position'))
     ]);
     for (const [name, result] of [['staff', st], ['students', stu], ['payments', pay]]) {
       if (result.error) throw new Error(name + ' load: ' + result.error.message);
     }
+    if (manifest.error) throw new Error('sync_manifest load: ' + manifest.error.message);
+    if (legacy.error && legacy.error.code !== '42P01' && legacy.error.code !== 'PGRST205') {
+      throw new Error('app_state migration read: ' + legacy.error.message);
+    }
+    for (let i = 0; i < jsonDefs.length; i++) {
+      if (tableResults[i].error) throw new Error(jsonDefs[i].table + ' load: ' + tableResults[i].error.message);
+    }
     S.staff = (st.data || []).map(r => ({ ...r, id:String(r.id), classes:Array.isArray(r.classes) ? r.classes : [], teaches:r.teaches || r.subject || '' }));
     S.students = (stu.data || []).map(r => ({ ...r, id:String(r.id) }));
     S.pays = (pay.data || []).map(r => ({ ...r, id:String(r.id), sid:String(r.sid), amt:Number(r.amt) || 0, ...(r.rev_date ? {rev:{d:r.rev_date, why:r.rev_why || '', by:r.rev_by || ''}} : {}) }));
-    if (!state.error && state.data && state.data[0]?.state) {
-      const remote = state.data[0].state;
-      for (const key of Object.keys(remote)) {
-        if (!['staff','students','pays'].includes(key)) S[key] = remote[key];
+    hasSyncManifest = !!manifest.data;
+    jsonTableSnapshots = {};
+    for (let i = 0; i < jsonDefs.length; i++) {
+      const rows = tableResults[i].data || [];
+      jsonTableSnapshots[jsonDefs[i].table] = new Map(rows.map(row => [row.id, row]));
+    }
+
+    if (hasSyncManifest) {
+      for (let i = 0; i < jsonDefs.length; i++) applyJsonTableRows(jsonDefs[i], tableResults[i].data || []);
+    } else if (legacy.data && legacy.data.state) {
+      const oldState = legacy.data.state;
+      for (const [key, value] of Object.entries(oldState)) {
+        if (!['staff','students','pays','users'].includes(key)) S[key] = value;
       }
       S = migrate(S);
-      appStateSnapshot = JSON.stringify(serializableAppState());
-    } else if (state.error) {
-      if (state.error.code === '42P01' || state.error.code === 'PGRST205' || /app_state.*(does not exist|not find)/i.test(state.error.message)) {
-        storageAlert('Supabase setup needed: run supabase_setup.sql in the Supabase SQL Editor.');
-      }
+    } else if (tableResults.some(result => (result.data || []).length)) {
+      for (let i = 0; i < jsonDefs.length; i++) applyJsonTableRows(jsonDefs[i], tableResults[i].data || []);
     }
+    S = migrate(S);
     supabaseSnapshot = {
       staff: new Map(S.staff.map(x => { const r = dbRow.staff(x); return [r.id, r]; })),
       students: new Map(S.students.map(x => { const r = dbRow.students(x); return [r.id, r]; })),
       payments: new Map(S.pays.map(x => { const r = dbRow.payments(x); return [r.id, r]; }))
     };
     supabaseReady = true;
-    console.log('Loaded staff, students and payments from Supabase.');
+    if (!hasSyncManifest) await pushToSupabase();
+    console.log('Loaded school records and section tables from Supabase.');
     if (typeof render === 'function') render();
     return true;
   } catch (e) {
