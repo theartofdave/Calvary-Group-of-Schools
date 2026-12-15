@@ -466,7 +466,7 @@ main{background:transparent}
 // Supabase connection. Replace the URL with your Supabase project's Project URL.
 const SUPABASE_URL = 'https://mulvbduudgknchnjmjjgg.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_1LYfYO1YpNTtkzcnxAu5-Q_hptR_B7f';
-const db = (window.supabase && SUPABASE_URL !== 'YOUR_SUPABASE_URL')
+const db = (window.supabase && SUPABASE_URL !== 'https://mulvbdudgkgnchjmjjgg.supabase.co')
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 let supabaseReady = false;
