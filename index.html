@@ -186,7 +186,6 @@ tbody tr:hover{background:var(--hv)}
 .av-lg{width:48px;height:48px;font-size:var(--fs-md)}.av-xl{width:56px;height:56px;font-size:var(--fs-lg)}
 .meter{height:10px;background:var(--track);border-radius:var(--r-full);overflow:hidden;margin:var(--sp-3) 0}
 .meter-fill{height:100%;background:var(--ok);border-radius:var(--r-full)}
-.tag.demo{color:var(--wa)}
 .side-foot{margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--bd)}.side-foot .btn{width:100%}
 td input,td select{width:auto;max-width:150px}td input[type=number]{max-width:110px}
 .tt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-2)}
@@ -200,7 +199,7 @@ td input,td select{width:auto;max-width:150px}td input[type=number]{max-width:11
 @media(max-width:800px){
   input,select,textarea{font-size:16px}
   .wrap{padding-bottom:calc(var(--sp-5) + env(safe-area-inset-bottom,0px))}
-  header [data-act="cmdk"],.tag.demo{display:none}
+  header [data-act="cmdk"]{display:none}
   .quick-actions .btn,.tools .btn{flex:1 1 140px}
   .tt{grid-template-columns:1fr}
   .tt-slot{flex-direction:row;align-items:center;gap:var(--sp-3);min-height:52px}.tt-p{flex:0 0 32px}
@@ -421,8 +420,6 @@ input[type=color]{width:46px;height:34px;min-height:0;padding:2px;vertical-align
 body{--pat:color-mix(in srgb,var(--pr2) 55%,transparent);background-color:var(--bg);background-image:linear-gradient(45deg,var(--pat) 25%,transparent 25%,transparent 75%,var(--pat) 75%,var(--pat)),linear-gradient(45deg,var(--pat) 25%,transparent 25%,transparent 75%,var(--pat) 75%,var(--pat));background-size:20px 20px;background-position:0 0,10px 10px;background-attachment:fixed}
 main{background:transparent}
 .x-dot{width:9px;height:9px;border-radius:50%;background:var(--ac);margin-left:auto;flex-shrink:0;box-shadow:0 0 0 2px var(--card)}
-.x-demo-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.x-demo-g .lg-btn{margin:0;padding-inline:8px}
 .x-exp{justify-content:flex-end;margin-bottom:8px}
 .x-rep{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px}
 .x-rep .tools{flex-wrap:nowrap}.x-rin{flex:1;min-width:0}
@@ -466,7 +463,7 @@ main{background:transparent}
 // Supabase connection. Replace the URL with your Supabase project's Project URL.
 const SUPABASE_URL = 'https://mulvbdudgkgnchjmjjgg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_1LYfYO1YpNTtkzcnxAu5-Q_hptR_B7f';
-const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'pkce'}}) : null;
 let supabaseReady = false;
 let supabaseSnapshot = { staff: new Map(), students: new Map(), payments: new Map() };
 let supabaseSyncQueue = Promise.resolve();
@@ -558,27 +555,13 @@ const CFG_DEFAULTS = {
 };
 
 function seed() {
-  const names = ['Chidera Okafor','Tolu Adeyemi','Amaka Nwosu','Emeka Eze','Ife Balogun','Zainab Musa','David Ojo','Blessing Udoh','Kelechi Obi','Funke Alade','Samuel Bassey','Grace Ibe','Tunde Lawal','Ngozi Chukwu'];
-  const students = names.map((name, i) => {
-    const cls = CL[(i * 3) % CL.length];
-    return {id:'CGS/26/'+String(i+1).padStart(3,'0'), name, cls, gender:i%2?'Female':'Male', guardian:'Mr/Mrs '+name.split(' ')[1], phone:'0803'+(1000000+i*7351), fee:0, cat:'Day'};
-  });
-  const staff = [['Mrs Adaobi Eze','Teacher','Mathematics'],['Mr Segun Bello','Teacher','English'],['Mrs Hauwa Ali','Teacher','Basic Science'],['Mr Peter Okon','Bursar','Accounts'],['Mrs Ruth Ade','Admin','Administration']]
-    .map(([name,role,subject], i) => ({id:'STF/'+String(i+1).padStart(3,'0'), name, role, subject, phone:'0701'+(2000000+i*911), status:'Active', classes: role === 'Teacher' ? ['Primary 3'] : [], teaches: role === 'Teacher' ? subject : ''}));
-  const pays = students.slice(0,10).map((s,i) => ({id:'RCP-'+(1001+i), sid:s.id, amt:Math.round((s.fee||150000)*(i%3?0.5:1)), date:'2026-1'+(i%2)+'-0'+(i%8+1), method:['Transfer','Cash','POS'][i%3], term:'First Term', ts:Date.now()-i*86400000}));
+  const students = [], staff = [], pays = [];
   return {
     v: 7,
     students, staff, pays, arch:[], log:[],
     att:{}, satt:{}, res:{}, rst:{},
     cm:{}, pr:{}, aff:{},
-    tt:{'Primary 3':{Mon1:{sub:'Mathematics',tid:'STF/001'}, Mon2:{sub:'English',tid:'STF/002'}, Tue1:{sub:'Basic Science',tid:'STF/003'}}},
-    asg:[{id:'AS-1', cls:'Primary 3', sub:'Mathematics', title:'Addition and subtraction worksheet', due:'2026-12-14', by:'Teacher', desc:'Complete exercises 1-10.', subs:{}}],
-    adm:[
-      {id:'APP-1', name:'Oluwaseun Adebayo', cls:'Primary 1', guardian:'Mrs Adebayo', phone:'08031112233', status:'Under review', docs:'Incomplete'},
-      {id:'APP-2', name:'Chiamaka Obi', cls:'JSS 1', guardian:'Mr Obi', phone:'08045556677', status:'Approved', docs:'Complete'},
-      {id:'APP-3', name:'Abdul Yusuf', cls:'Nursery', guardian:'Mr Yusuf', phone:'08099887766', status:'Applied', docs:'Incomplete'}
-    ],
-    ann:[{id:'AN-0', pri:'Normal', seen:{}, ack:{}, t:'Welcome to the new term', m:'Classes resume on Monday. Please ensure school fees are cleared by week three.', to:'Everyone', d:today(), by:'Admin'}],
+    tt:{}, asg:[], adm:[], ann:[],
     inbox:[], msgs:[], staffPunch:{},
     cfg: JSON.parse(JSON.stringify(CFG_DEFAULTS))
   };
@@ -1006,79 +989,6 @@ function confirmDelete(msg, onYes) {
 /* ============================================================
    LOGIN
    ============================================================ */
-function loginOld() {
-  const teachers = S.staff.filter(x => x.role === 'Teacher' && x.status !== 'Resigned' && x.status !== 'Pending Approval');
-  $('#root').innerHTML = `<div class="login"><div class="card">
-    <div class="brand"><span class="logo-tile"><img class="logo" src="${logoSrc()}" alt="Calvary Group of Schools logo"></span><div>Calvary Group of Schools<br><small class="mu fw-n">Management System</small><p class="motto">All-Round Excellence</p></div></div>
-    
-    <div class="tools" style="margin-bottom:20px">
-      <button class="btn g grow" data-act="login-tab" data-arg="signin" id="tab-signin">Sign In</button>
-      <button class="btn g grow" data-act="login-tab" data-arg="register" id="tab-register">Register New Staff</button>
-    </div>
-
-    <div id="form-signin">
-      <label for="lr">Sign in as</label>
-      <select id="lr">${Object.keys(ROLES).map(r => `<option value="${r}">${L(r)}</option>`).join('')}</select>
-      <div id="tf" hidden>
-        <label for="tacc">Teacher account</label>
-        <select id="tacc">${teachers.map(x => `<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.id)}</option>`).join('')}</select>
-      </div>
-      <div id="sf" hidden>
-        <label for="kid">Student account</label>
-        <select id="kid">${S.students.map(x => `<option value="${esc(x.id)}">${esc(x.name)} – ${esc(x.cls)}</option>`).join('')}</select>
-      </div>
-      <label for="lp">Password</label>
-      <input id="lp" type="password" placeholder="Demo — any value">
-      <div class="row"><button class="btn block" data-act="signin">Sign in</button></div>
-    </div>
-
-    <div id="form-register" hidden>
-      <label for="reg-name">Full Name</label>
-      <input id="reg-name" placeholder="e.g. Mr. John Doe">
-      <label for="reg-phone">Phone (11 digits)</label>
-      <input id="reg-phone" placeholder="08030000000">
-      <label for="reg-subject">Subject / Department</label>
-      <input id="reg-subject" placeholder="e.g. Mathematics">
-      <div class="row"><button class="btn block" data-act="register-staff">Submit Application</button></div>
-      <p class="hint mt-2">Note: Admin approval is required before you can sign in.</p>
-    </div>
-
-    <p class="note mt-4">Demo only. Roles hide menus in the browser but are not real security. Production needs server-side authentication.</p>
-  </div></div>`;
-  
-  const sync = () => {
-    const r = $('#lr').value;
-    $('#tf').hidden = r !== 'Teacher';
-    $('#sf').hidden = !(r === 'Parent' || r === 'Student');
-  };
-  $('#lr').addEventListener('change', sync);
-  sync();
-
-  $('[data-act="signin"]').onclick = () => {
-    role = $('#lr').value;
-    ui.staffId = role === 'Teacher' ? ($('#tacc')?.value || null) : null;
-    if (role === 'Teacher' && !ui.staffId) { role = null; toast('No active teachers. Ask Overall Admin to add one first.'); return; }
-    ui.kid = $('#kid')?.value || null;
-    view = ROLES[role][0];
-    try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {}
-    shell();
-    if (unreadAnn().length) setTimeout(openNotif, 250);
-  };
-
-  $('[data-act="register-staff"]').onclick = () => {
-    const name = $('#reg-name').value.trim();
-    const phone = $('#reg-phone').value.trim().replace(/\s/g, '');
-    const subject = $('#reg-subject').value.trim();
-    if (!name || !subject) { toast('Name and Subject are required.'); return; }
-    if (!/^0\d{10}$/.test(phone)) { toast('Phone must be 11 digits starting with 0'); return; }
-    
-    const newId = 'STF/' + String(nextNo(S.staff)).padStart(3,'0');
-    S.staff.push({ id: newId, name, role:'Teacher', subject, phone, status:'Pending Approval' });
-    save();
-    toast('Application submitted! Admin approval required.');
-    $('[data-act="login-tab"][data-arg="signin"]').click();
-  };
-}
 
 /* ============================================================
    SHELL
@@ -1131,7 +1041,7 @@ function theme() {
   save();
 }
 
-function logout() { closeAllModals(); closeS360(true); closeNotif(); role = null; login(); }
+function logout() { signOutNow(); }
 
 /* ============================================================
    RENDER DISPATCH
@@ -1142,7 +1052,7 @@ function render() {
   const fn = {dash, rep, stu, staff, pay, inv, att, res, ann, tt, asg, qm, chat, help, my, set}[view];
   $('#v').innerHTML = fn ? fn() : '<div class="empty">Coming soon.</div>';
   wireTableCards();
-  if (freshAccts.length) { const f = freshAccts.splice(0); setTimeout(() => credDialog(f), 80); }
+  if (view === 'set' && role === 'Admin') loadAccts();
 }
 
 function wireTableCards() {
@@ -1811,10 +1721,9 @@ function set() {
       <button class="btn g" data-act="setFence">${S.cfg.schoolFence ? 'Update' : 'Set'} location</button>
     </div>
     ${setExtra()}<div class="card"><h3 class="section-title">Data</h3>
-      <p class="my-2"><span class="tag wa">DEMO</span> Staff, student and payment records sync with Supabase when configured. Other app settings remain in this browser session.</p>
+      <p class="my-2">Staff, student and payment records are saved to the school database. Other app settings remain in this browser session.</p>
       <div class="tools">
         <button class="btn g" data-act="bk">⬇ Backup JSON</button>
-        <button class="btn g" data-act="reset">Reset demo data</button>
       </div>
     </div>`;
 }
@@ -1829,7 +1738,7 @@ function openCommandPalette() {
   if (role === 'Admin') actions.push({label:'+ Add staff', run:() => editT()});
   if (['Admin','Bursar'].includes(role)) actions.push({label:'+ Record payment', run:() => addPayment()});
   actions.push({label:'Toggle theme', run: theme});
-  actions.push({label:'Switch user', run: logout});
+  actions.push({label:'Sign out', run: logout});
 
   const o = document.createElement('div');
   o.className = 'cmdk';
@@ -1903,8 +1812,7 @@ document.addEventListener('click', e => {
     prc: () => printReportCard(arg),
     guide: () => guideDialog(view),
     guidek: () => guideDialog(arg),
-    chpw: () => changePwDialog(S.users.find(x => x.u === ui.acct)),
-    rpw: () => { const a = S.users.find(x => x.u === arg); if (!a) return; a.pw = null; a.must = true; lg('Reset password ' + a.u); save(); render(); toast('Password reset to ' + DEF_PW); },
+    chpw: () => changePwDialog(),
     addStu: () => addStudent(), impStu: () => importStudents(),
     addCls: () => modal('New class', [{k:'n', l:'Class name, e.g. Primary 4B'}, {k:'lv', l:'Fee level', o:LVS}], {lv:'Primary'}, r => { if (!r.n) return false; if (parseClass(r.n)) { toast('That class exists'); return false; } S.cfg.classes = [...CL, r.n]; (S.cfg.clsLv ||= {})[r.n] = r.lv; syncCfg(); save(); render(); }),
     delCls: () => { if (S.students.some(s => s.cls === arg)) { toast('Move or remove the students in ' + arg + ' first'); return; } if (CL.length < 2) return; S.cfg.classes = CL.filter(c => c !== arg); syncCfg(); save(); render(); },
@@ -1926,13 +1834,6 @@ document.addEventListener('click', e => {
     nfack: () => ackNotif(arg),
     nfall: () => ackAllNotif(),
     nfgo: () => { closeNotif(); go('ann'); },
-    // Login tabs
-    'login-tab': () => {
-      $('#form-signin').hidden = arg !== 'signin';
-      $('#form-register').hidden = arg !== 'register';
-      $('#tab-signin').className = 'btn grow ' + (arg === 'signin' ? '' : 'g');
-      $('#tab-register').className = 'btn grow ' + (arg === 'register' ? '' : 'g');
-    },
     // Staff
     addT: () => editT(),
     editT: () => editT(arg),
@@ -1989,7 +1890,6 @@ document.addEventListener('click', e => {
     cax: () => modal('CA / exam split', [{k:'c', l:'CA max (exam = 100 − CA)', t:'number'}], {c:S.cfg.caMax}, r => { if (r.c >= 100) { toast('CA must be < 100'); return false; } S.cfg.caMax = r.c; S.cfg.exMax = 100 - r.c; }),
     setFence: () => { navigator.geolocation?.getCurrentPosition(pos => { modal('School location', [{k:'lat', l:'Latitude', t:'number'},{k:'lon', l:'Longitude', t:'number'},{k:'radius', l:'Radius (metres)', t:'number'}], {lat:pos.coords.latitude.toFixed(6), lon:pos.coords.longitude.toFixed(6), radius:100}, r => { S.cfg.schoolFence = {lat:+r.lat, lon:+r.lon, radius:+r.radius}; }); }, () => toast('Location permission denied')); },
     bk: () => download('calvary-backup-' + today() + '.json', JSON.stringify(S), 'application/json'),
-    reset: () => confirmDelete('Reset all demo data? This cannot be undone.', () => { localStorage.removeItem('cgs-theme'); location.reload(); })
   };
   if (actions[act]) actions[act]();
 });
@@ -3072,10 +2972,8 @@ function toggleTheme(){
 /* ============================================================
    v15 · ACCOUNTS · SETUP · INVOICES · ANALYTICS · CHAT · GUIDE · HELP
    ============================================================ */
-const DEF_PW = 'Calvary@123';
 const sch = () => (S.cfg.school ||= {name:'Calvary Group of Schools', addr:'', phone:'', email:'', logo:''});
 const logoSrc = () => (S.cfg && S.cfg.school && S.cfg.school.logo) || LOGO;
-const hashPw = async s => { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cgs:' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { let h = 5381; for (const c of 'cgs:' + s) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return 'x' + h; } };
 const syncCfg = () => { if (S.cfg.classes && S.cfg.classes.length) { CL.length = 0; CL.push(...S.cfg.classes); } if (S.cfg.subjects && S.cfg.subjects.length) { SUBJ.length = 0; SUBJ.push(...S.cfg.subjects); } };
 const parseClass = v => CL.find(c => c.toLowerCase().replace(/\s+/g, '') === String(v || '').toLowerCase().replace(/\s+/g, ''));
 
@@ -3097,53 +2995,243 @@ function applyBrand() {
   if (hexHsl(fin).l > .62) r.dataset.sblight = '1'; else delete r.dataset.sblight;
 }
 
-/* ---------- accounts ---------- */
-let freshAccts = [], acctsReady = false;
+/* ---------- accounts roster (names only; nobody signs in with these) ---------- */
 function ensureUsers() {
-  S.users ||= [];
-  const add = (u, r, ref, name) => { if (!S.users.some(x => x.u === u)) { S.users.push({u, role:r, ref, name, pw:null, must:true}); if (acctsReady) freshAccts.push({name, u}); } };
-  add('admin', 'Admin', '', 'Overall Admin'); add('bursar', 'Bursar', '', 'Bursar');
-  S.staff.forEach(x => { if (x.status === 'Pending Approval' || x.status === 'Resigned') return; add(x.id.toLowerCase(), ROLES[x.role] ? x.role : 'Teacher', x.id, x.name); });
-  allS().forEach(x => add(x.id.toLowerCase(), 'Parent', x.id, x.name));
-  acctsReady = true;
+  const list = [{u:'admin', role:'Admin', ref:'', name:'Overall Admin'}, {u:'bursar', role:'Bursar', ref:'', name:'Bursar'}];
+  S.staff.forEach(x => { if (x.status === 'Pending Approval' || x.status === 'Resigned') return; list.push({u:x.id.toLowerCase(), role:ROLES[x.role] ? x.role : 'Teacher', ref:x.id, name:x.name}); });
+  allS().forEach(x => list.push({u:x.id.toLowerCase(), role:'Parent', ref:x.id, name:x.name}));
+  S.users = list;
 }
-async function trySignIn(u, pw) {
-  ensureUsers();
-  const a = S.users.find(x => x.u === String(u).trim().toLowerCase().split('@')[0]);
-  if (!a) { toast('No account found for that ID. Ask the administrator.'); return; }
-  const ok = a.pw === null ? pw === DEF_PW : (await hashPw(pw)) === a.pw;
-  if (!ok) { toast('Wrong password.'); return; }
-  role = a.role; ui.acct = a.u; ui.staffId = role === 'Teacher' ? a.ref : null; ui.kid = role === 'Parent' ? a.ref : null;
-  view = ROLES[role][0];
-  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-  shell();
-  if (a.must) setTimeout(() => changePwDialog(a, true), 300); else if (unreadAnn().length) setTimeout(openNotif, 250);
+
+/* ============================================================
+   REAL SIGN-IN · Supabase Auth (email + password, Google, verification, recovery)
+   Passwords are never stored by this app. Access is decided by the
+   `profiles` table, which only an Administrator can change.
+   ============================================================ */
+const AUTH = {screen:'loading', email:'', name:'', err:'', note:'', recovery:false, uid:null, profile:null, entering:false};
+let enteredUid = null;
+const redirectUrl = () => location.origin + location.pathname;
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const passOk = p => p.length >= 8 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p);
+const PASS_HINT = 'Use at least 8 characters, with an uppercase letter, a lowercase letter and a number.';
+const av = id => (document.getElementById(id) || {}).value || '';
+const ICONS = {mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
+const aic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+const afld = (id, ic, type, ph, ac, val = '') => `<div class="lg-fld">${aic(ic)}<input id="${id}" class="lg-input" type="${type}" placeholder="${ph}" autocomplete="${ac}"${val ? ` value="${esc(val)}"` : ''}>${type === 'password' ? '<button type="button" class="lg-eye" data-x="eye" aria-label="Show or hide password">Show</button>' : ''}</div>`;
+const GOOGLE_G = '<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-3px;margin-right:10px" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09a6.6 6.6 0 0 1 0-4.18V7.07H2.18a11 11 0 0 0 0 9.86z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>';
+const aMsg = () => (AUTH.err ? `<div class="er" role="alert" style="margin:0 0 14px;font-size:14px">${esc(AUTH.err)}</div>` : '') + (AUTH.note ? `<p class="lg-note" role="status" style="margin:0 0 14px;text-align:left"><b>${esc(AUTH.note)}</b></p>` : '');
+const gBtn = t => `<div class="lg-or"><span>or</span></div><button class="lg-btn ghost" type="button" data-au="google">${GOOGLE_G}${t}</button>`;
+const lnk = (s, t) => `<button class="lg-link" type="button" data-au="go" data-s="${s}">${t}</button>`;
+
+const AV = {
+  loading: () => '<h1>One moment…</h1><p class="lg-sub">Checking your session.</p>',
+  signin: () => `<h1>Welcome back!</h1><p class="lg-sub">Sign in to ${esc(sch().name)} to continue.</p>${aMsg()}
+    <label class="lg-lab" for="au-email">Email address</label>${afld('au-email', 'mail', 'email', 'you@example.com', 'username', AUTH.email)}
+    <label class="lg-lab" for="au-pw">Password</label>${afld('au-pw', 'lock', 'password', 'Enter your password', 'current-password')}
+    <p class="lg-note" style="text-align:right;margin:-6px 0 16px">${lnk('forgot', 'Forgot password?')}</p>
+    <button class="lg-btn solid" type="button" data-au="signin">Sign in</button>${gBtn('Continue with Google')}
+    <p class="lg-note">New here? ${lnk('signup', 'Create an account')}</p>`,
+  signup: () => `<h1>Create your account</h1><p class="lg-sub">Register with your email or Google. The school administrator must approve your account before you can open the system.</p>${aMsg()}
+    <label class="lg-lab" for="au-name">Full name</label>${afld('au-name', 'user', 'text', 'e.g. Mrs. Jane Doe', 'name', AUTH.name)}
+    <label class="lg-lab" for="au-email">Email address</label>${afld('au-email', 'mail', 'email', 'you@example.com', 'email', AUTH.email)}
+    <label class="lg-lab" for="au-pw">Password</label>${afld('au-pw', 'lock', 'password', 'Create a password', 'new-password')}
+    <label class="lg-lab" for="au-pw2">Confirm password</label>${afld('au-pw2', 'lock', 'password', 'Repeat the password', 'new-password')}
+    <p class="lg-note" style="text-align:left;margin:-4px 0 16px">${PASS_HINT}</p>
+    <button class="lg-btn solid" type="button" data-au="signup">Create account</button>${gBtn('Sign up with Google')}
+    <p class="lg-note">Already registered? ${lnk('signin', 'Sign in')}</p>`,
+  forgot: () => `<h1>Reset your password</h1><p class="lg-sub">Enter your email and we will send you a link to choose a new password.</p>${aMsg()}
+    <label class="lg-lab" for="au-email">Email address</label>${afld('au-email', 'mail', 'email', 'you@example.com', 'username', AUTH.email)}
+    <button class="lg-btn solid" type="button" data-au="forgot">Send reset link</button>
+    <p class="lg-note">${lnk('signin', 'Back to sign in')}</p>`,
+  newpw: () => `<h1>Choose a new password</h1><p class="lg-sub">Enter a new password for your account.</p>${aMsg()}
+    <label class="lg-lab" for="au-pw">New password</label>${afld('au-pw', 'lock', 'password', 'New password', 'new-password')}
+    <label class="lg-lab" for="au-pw2">Confirm new password</label>${afld('au-pw2', 'lock', 'password', 'Repeat the password', 'new-password')}
+    <p class="lg-note" style="text-align:left;margin:-4px 0 16px">${PASS_HINT}</p>
+    <button class="lg-btn solid" type="button" data-au="newpw">Save new password</button>`,
+  verify: () => `<h1>Verify your email</h1><p class="lg-sub">We sent a verification link to <b>${esc(AUTH.email || 'your email')}</b>. Open it to confirm your address, then sign in.</p>${aMsg()}
+    <button class="lg-btn solid" type="button" data-au="resend">Send the link again</button>
+    <p class="lg-note">${lnk('signin', 'Back to sign in')}</p>`,
+  pending: () => `<h1>Waiting for approval</h1><p class="lg-sub">${esc(AUTH.note || 'Your account has been created. The school administrator must approve it and give you a role before you can use the system.')}</p>
+    <button class="lg-btn solid" type="button" data-au="retry">Check again</button>
+    <p class="lg-note">${lnk('out', 'Sign out')}</p>`,
+  blocked: () => `<h1>Account suspended</h1><p class="lg-sub">This account has been suspended. Please contact the school administrator.</p><p class="lg-note">${lnk('out', 'Sign out')}</p>`,
+  fail: () => `<h1>Something went wrong</h1>${aMsg()}<button class="lg-btn solid" type="button" data-au="retry">Try again</button><p class="lg-note">${lnk('out', 'Sign out')}</p>`
+};
+
+function authScreen(screen, o = {}) {
+  const e = av('au-email').trim(), n = av('au-name').trim();
+  if (e) AUTH.email = e; if (n) AUTH.name = n;
+  Object.assign(AUTH, {err:'', note:''}, o, {screen});
+  login();
 }
-function changePwDialog(a, first) {
-  if (!a) return;
-  const {o, close} = dialog(`<h3>${first ? 'Choose your own password' : 'Change password'}</h3>
-    ${first ? '<p class="note mb-2">You are using the default password. Choose a new one now, or do it later from the side menu.</p>' : ''}
-    <label for="np1">New password (at least 6 characters)</label><input id="np1" type="password" autocomplete="new-password">
+function authErr(e) {
+  const m = String((e && e.message) || e || '');
+  if (/email not confirmed/i.test(m)) return 'UNVERIFIED';
+  if (/invalid login|invalid credentials/i.test(m)) return 'Incorrect email or password.';
+  if (/banned|suspended/i.test(m)) return 'This account has been suspended. Contact the school administrator.';
+  if (/rate limit|too many|security purposes/i.test(m)) return 'Too many attempts. Please wait a few minutes and try again.';
+  if (/failed to fetch|network|load failed/i.test(m)) return 'Cannot reach the school server. Check your internet connection and try again.';
+  if (/not enabled|unsupported provider/i.test(m)) return 'This sign-in method is not enabled yet. Use another method or contact the administrator.';
+  if (/already registered|already exists/i.test(m)) return 'An account with this email already exists. Try signing in.';
+  if (/password/i.test(m)) return m;
+  console.error('Auth error:', m);
+  return 'Something went wrong. Please try again.';
+}
+
+const AU = {
+  go: b => authScreen(b.dataset.s),
+  async signin() {
+    const email = av('au-email').trim().toLowerCase(), pw = av('au-pw');
+    if (!email || !pw) return authScreen('signin', {err:'Enter your email and password.'});
+    const {error} = await db.auth.signInWithPassword({email, password:pw});
+    if (!error) return;                                   // onAuthStateChange continues
+    const m = authErr(error);
+    m === 'UNVERIFIED' ? authScreen('verify', {email}) : authScreen('signin', {err:m, email});
+  },
+  async signup() {
+    const name = av('au-name').trim().replace(/\s+/g, ' '), email = av('au-email').trim().toLowerCase(), p1 = av('au-pw'), p2 = av('au-pw2');
+    const bad = name.length < 3 ? 'Enter your full name.' : !EMAIL_RE.test(email) ? 'Enter a valid email address.' : !passOk(p1) ? PASS_HINT : p1 !== p2 ? 'The two passwords do not match.' : '';
+    if (bad) return authScreen('signup', {err:bad});
+    const {data, error} = await db.auth.signUp({email, password:p1, options:{data:{full_name:name}, emailRedirectTo:redirectUrl()}});
+    if (error) return authScreen('signup', {err:authErr(error)});
+    if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return authScreen('signup', {err:'An account with this email already exists. Sign in, or use "Forgot password".'});
+    if (data.session) return;                             // e-mail confirmation is off in Supabase; onAuthStateChange continues
+    authScreen('verify', {email, note:'Account created. Check your inbox (and spam folder) for the verification link.'});
+  },
+  async google() {
+    const {error} = await db.auth.signInWithOAuth({provider:'google', options:{redirectTo:redirectUrl()}});
+    if (error) authScreen(AUTH.screen, {err:authErr(error)});
+  },
+  async forgot() {
+    const email = av('au-email').trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) return authScreen('forgot', {err:'Enter the email address you registered with.'});
+    const {error} = await db.auth.resetPasswordForEmail(email, {redirectTo:redirectUrl() + '?reset=1'});
+    if (error) return authScreen('forgot', {err:authErr(error)});
+    authScreen('forgot', {note:'If an account exists for ' + email + ', a reset link is on its way. Check your inbox and spam folder.'});
+  },
+  async newpw() {
+    const p1 = av('au-pw'), p2 = av('au-pw2');
+    if (!passOk(p1)) return authScreen('newpw', {err:PASS_HINT});
+    if (p1 !== p2) return authScreen('newpw', {err:'The two passwords do not match.'});
+    const {error} = await db.auth.updateUser({password:p1});
+    if (error) return authScreen('newpw', {err:/different from the old/i.test(error.message) ? 'Choose a password you have not used before.' : authErr(error)});
+    AUTH.recovery = false;
+    const {data} = await db.auth.getSession();
+    if (data.session) { await enterApp(data.session); toast('Password updated'); } else authScreen('signin', {note:'Password updated. Please sign in.'});
+  },
+  async resend() {
+    const {error} = await db.auth.resend({type:'signup', email:AUTH.email, options:{emailRedirectTo:redirectUrl()}});
+    authScreen('verify', error ? {err:authErr(error)} : {note:'Verification email sent again. Check your inbox and spam folder.'});
+  },
+  async retry() { const {data} = await db.auth.getSession(); data.session ? enterApp(data.session) : authScreen('signin'); },
+  out: () => signOutNow()
+};
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-au]'); if (!b || !AU[b.dataset.au] || b.disabled) return;
+  b.disabled = true;
+  try { await AU[b.dataset.au](b); } catch (x) { console.error('Auth failure:', x && x.message); authScreen(AUTH.screen === 'loading' ? 'signin' : AUTH.screen, {err:authErr(x)}); }
+  finally { b.disabled = false; }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.closest || !e.target.closest('.lg-in')) return;
+  const b = document.querySelector('.lg-in [data-au].solid'); if (b) b.click();
+});
+
+/* ---------- entering and leaving the app ---------- */
+function wipeSession() { role = null; enteredUid = null; AUTH.uid = null; AUTH.profile = null; supabaseReady = false; S = migrate(seed()); }
+async function signOutNow() {
+  closeAllModals(); closeS360(true); closeNotif();
+  wipeSession(); authScreen('signin', {note:'You have been signed out.'});
+  try { if (db) await db.auth.signOut(); } catch (e) { console.warn('Sign-out request failed:', e && e.message); }
+}
+async function enterApp(session) {
+  if (AUTH.entering) return;
+  AUTH.entering = true;
+  try {
+    const u = session.user;
+    if (!u.email_confirmed_at && !u.confirmed_at) return authScreen('verify', {email:u.email});
+    const {data:p, error} = await db.from('profiles').select('*').eq('id', u.id).maybeSingle();
+    if (error) { console.error('Profile load failed:', error.message); return authScreen('fail', {err:'We could not load your account. Check your connection and try again.'}); }
+    if (!p) return authScreen('fail', {err:'Your account profile was not found. Please contact the administrator.'});
+    if (p.status === 'suspended') return authScreen('blocked');
+    if (p.status !== 'active' || !ROLES[p.role]) return authScreen('pending');
+    if ((p.role === 'Teacher' || p.role === 'Parent') && !p.ref) return authScreen('pending', {note:'Your account is approved but not linked to your ' + (p.role === 'Teacher' ? 'staff' : 'student') + ' record yet. Please ask the administrator.'});
+    AUTH.uid = u.id; AUTH.profile = p; enteredUid = u.id;
+    role = p.role; ui.acct = (p.ref || p.role).toLowerCase();
+    ui.staffId = role === 'Teacher' ? p.ref : null; ui.kid = role === 'Parent' ? p.ref : null;
+    view = ROLES[role][0];
+    shell();
+    await loadFromSupabase();
+    if (role && unreadAnn().length) setTimeout(openNotif, 250);
+  } finally { AUTH.entering = false; }
+}
+async function onAuth(ev, session, urlMsg) {
+  try {
+    if (ev === 'PASSWORD_RECOVERY' || (AUTH.recovery && session)) { AUTH.recovery = true; return authScreen('newpw'); }
+    if (ev === 'SIGNED_OUT') { if (role) { wipeSession(); authScreen('signin', {note:'Your session has ended. Please sign in again.'}); } return; }
+    if (!session) { AUTH.recovery = false; if (ev === 'INITIAL_SESSION') authScreen('signin', urlMsg ? {err:urlMsg} : {}); return; }
+    if (ev === 'TOKEN_REFRESHED' || ev === 'USER_UPDATED' || session.user.id === enteredUid) return;
+    await enterApp(session);
+  } catch (e) { console.error('Auth state error:', e && e.message); authScreen('fail', {err:'Something went wrong. Please refresh the page.'}); }
+  finally { try { if (/[?&](code|error|error_description|reset)=|access_token/.test(location.search + location.hash)) history.replaceState(null, '', location.pathname); } catch (e) {} }
+}
+function bootAuth() {
+  if (!db) return authScreen('fail', {err:'The school server is not configured. Please contact the administrator.'});
+  const qs = new URLSearchParams(location.search), hs = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const urlErr = qs.get('error_description') || hs.get('error_description') || '';
+  AUTH.recovery = qs.get('reset') === '1';
+  const urlMsg = urlErr ? (/expired|invalid/i.test(urlErr) ? 'That link is invalid or has expired. Please request a new one.' : 'Sign-in was cancelled or did not complete. Please try again.') : '';
+  authScreen('loading');
+  db.auth.onAuthStateChange((ev, session) => setTimeout(() => onAuth(ev, session, urlMsg), 0));
+}
+
+/* ---------- change password (signed-in users) ---------- */
+function changePwDialog() {
+  const {o, close} = dialog(`<h3>Change password</h3>
+    <label for="np1">New password</label><input id="np1" type="password" autocomplete="new-password">
     <label for="np2">Confirm new password</label><input id="np2" type="password" autocomplete="new-password">
     <div class="er" id="np-e" role="alert"></div>
-    <div class="row"><button class="btn g" data-g="no">${first ? 'Later' : 'Cancel'}</button><button class="btn" data-g="ok">Save password</button></div>`);
-  o.querySelector('[data-g="no"]').onclick = () => { close(); if (first && unreadAnn().length) setTimeout(openNotif, 150); };
+    <div class="row"><button class="btn g" data-g="no">Cancel</button><button class="btn" data-g="ok">Save password</button></div>`);
+  o.querySelector('[data-g="no"]').onclick = close;
   o.querySelector('[data-g="ok"]').onclick = async () => {
     const p1 = o.querySelector('#np1').value, p2 = o.querySelector('#np2').value, e = o.querySelector('#np-e');
-    if (p1.length < 6) { e.textContent = 'Use at least 6 characters.'; return; }
-    if (p1 === DEF_PW) { e.textContent = 'Choose something different from the default.'; return; }
+    if (!passOk(p1)) { e.textContent = PASS_HINT; return; }
     if (p1 !== p2) { e.textContent = 'The two passwords do not match.'; return; }
-    a.pw = await hashPw(p1); a.must = false; save(); close(); toast('Password changed');
+    const {error} = await db.auth.updateUser({password:p1});
+    if (error) { e.textContent = /different from the old/i.test(error.message) ? 'Choose a password you have not used before.' : authErr(error); return; }
+    close(); toast('Password changed');
   };
 }
-function credDialog(list) {
-  dialog(`<h3>Login details created</h3>
-    <p class="note mb-2">Each person signs in with their ID and the default password <b>${DEF_PW}</b>. They will be asked to change it.</p>
-    <div class="tw"><table class="responsive"><thead><tr><th>Name</th><th>Login ID</th></tr></thead><tbody>${list.slice(0, 40).map(x => `<tr><td>${esc(x.name)}</td><td><b>${esc(x.u.toUpperCase())}</b></td></tr>`).join('')}</tbody></table></div>
-    ${list.length > 40 ? `<p class="note">…and ${list.length - 40} more. Find everyone under Settings → Accounts.</p>` : ''}
-    <div class="row"><button class="btn" data-act="close">Done</button></div>`, {wide:true});
-  wireTableCards();
+
+/* ---------- Settings → Accounts & approvals (Administrator only; enforced by the database) ---------- */
+async function loadAccts() {
+  const box = document.getElementById('acct-box'); if (!box || !db) return;
+  const {data, error} = await db.from('profiles').select('*').order('created_at', {ascending:false});
+  if (!document.getElementById('acct-box')) return;
+  if (error) { box.innerHTML = `<div class="er" role="alert">Could not load accounts. ${esc(error.message)}</div>`; return; }
+  const opt = (v, cur, t) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(t || v)}</option>`;
+  box.innerHTML = `<p class="note mb-2">People who register appear here as <b>pending</b>. Choose their role, link teachers to a staff ID (e.g. STF/001) and parents / students to a student ID, then set the status to <b>active</b>.</p>
+    <div class="tw"><table><thead><tr><th>Person</th><th>Role</th><th>Linked ID</th><th>Status</th><th></th></tr></thead><tbody>${data.map(p => `<tr data-pid="${p.id}">
+      <td>${esc(p.full_name || '–')}<br><small class="mu">${esc(p.email)}</small></td>
+      <td><select data-f="role" aria-label="Role">${opt('', p.role || '', 'Choose role')}${['Admin', 'Bursar', 'Teacher', 'Parent'].map(r => opt(r, p.role, L(r))).join('')}</select></td>
+      <td><input data-f="ref" value="${esc(p.ref || '')}" placeholder="Staff / student ID" aria-label="Linked ID"></td>
+      <td><select data-f="status" aria-label="Status">${['pending', 'active', 'suspended'].map(s => opt(s, p.status)).join('')}</select></td>
+      <td><button class="btn s" data-x="acct-save">Save</button></td></tr>`).join('') || '<tr><td colspan="5"><div class="empty">No accounts yet.</div></td></tr>'}</tbody></table></div>`;
 }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-x="acct-save"]'); if (!b) return;
+  const tr = b.closest('tr'), f = k => tr.querySelector(`[data-f="${k}"]`).value.trim();
+  const r = f('role'), ref = f('ref'), status = f('status'), id = tr.dataset.pid;
+  if (status === 'active' && !r) return toast('Choose a role before activating this account.');
+  if (r === 'Teacher' && !S.staff.some(x => x.id === ref)) return toast('Enter an existing staff ID (for example STF/001) for a teacher.');
+  if (r === 'Parent' && !allS().some(x => x.id === ref)) return toast('Enter an existing student ID for a parent / student.');
+  if (id === AUTH.uid && (status !== 'active' || r !== 'Admin')) return toast('You cannot remove your own administrator access.');
+  b.disabled = true;
+  const {error} = await db.from('profiles').update({role:r || null, ref:ref || null, status}).eq('id', id);
+  b.disabled = false;
+  if (error) { console.error('Profile update failed:', error.message); return toast('Could not save: ' + error.message); }
+  toast('Account saved');
+});
 
 /* ---------- new sign-in screen ---------- */
 function login() {
@@ -3153,13 +3241,13 @@ function login() {
   const T = [
     tile('p-lilac','Fees, clear at a glance','<em>Paid</em><em>Unpaid</em><em>Part payment</em>'),
     tile('p-dark','Report cards, printed in a click','<small>Mathematics · A<br>English · B<br>Science · A</small>'),
-    tile('p-yellow','Attendance','<strong>96%</strong><small>present this week</small>'),
+    tile('p-yellow','Attendance','<small>Mark a class in seconds</small><em>Present</em>'),
     tile('p-white','Announcements','<small>Acknowledge with one tap</small><em>Got it</em>'),
     tile('p-orange','Results','<strong>A · B · C</strong><small>CA + exam, ranked by class</small>'),
     tile('p-green','Invoices','<small>Awaiting approval<br>Part payment<br>Paid</small>'),
     tile('p-white','Timetable','<small>Mon · Tue · Wed<br>no clashes</small>'),
     tile('p-lilac','Staff chat','<small>Teachers talk, in one place</small>'),
-    tile('p-yellow','Analytics','<strong>78%</strong><small>average score, this term</small>'),
+    tile('p-yellow','Analytics','<small>Class and subject averages</small>'),
     tile('p-dark','Question maker','<small>Notes in, quiz out.<br>Your logo on every question.</small>'),
     tile('p-green','Homework','<small>Set it today.<br>Track who handed in.</small>'),
     tile('p-orange','Students','<strong>360°</strong><small>every profile at a glance</small>')
@@ -3169,40 +3257,10 @@ function login() {
   $('#root').innerHTML = `<div class="lg"><section class="lg-art" aria-hidden="true"><div class="lg-grid">${cols.map(c => `<div class="lg-col">${c.join('')}${c.join('')}</div>`).join('')}</div></section>
     <section class="lg-form"><button class="btn g s lg-top" type="button" data-x="theme" aria-label="Switch light or dark mode">◐ Theme</button><div class="lg-in">
     <span class="logo-tile"><img class="logo" src="${logoSrc()}" alt="${esc(sc.name)} logo"></span>
-    <div id="form-signin">
-      <h1>Welcome back!</h1>
-      <p class="lg-sub">Sign in to ${esc(sc.name)} to continue.</p>
-      <label class="lg-lab" for="lu">Email or ID number</label>
-      <div class="lg-fld">${ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>')}<input id="lu" class="lg-input" placeholder="Enter your email or ID" autocomplete="username"></div>
-      <label class="lg-lab" for="lp">Password</label>
-      <div class="lg-fld">${ic('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')}<input id="lp" class="lg-input" type="password" placeholder="Enter your password" autocomplete="current-password"><button type="button" class="lg-eye" data-x="eye" aria-label="Show or hide password">Show</button></div>
-      <button class="lg-btn solid" type="button" id="go-in">Sign In</button>
-      <div class="lg-or"><span>quick demo</span></div>
-      <div class="x-demo"><div class="x-demo-g">${[['Admin','Overall Admin'],['Bursar','Bursar'],['Teacher','Teacher'],['Parent','Student / Parent']].map(([r, n]) => `<button class="lg-btn ghost" type="button" data-x="demo" data-r="${r}">${n}</button>`).join('')}</div></div>
-      <p class="lg-note">Default password: <b>${DEF_PW}</b>. New staff? <button class="lg-link" type="button" id="go-reg">Register here</button></p>
-    </div>
-    <div id="form-register" hidden>
-      <h1>Join the staff</h1><p class="lg-sub">Send your details. The administrator must approve your application before you can sign in.</p>
-      <input id="reg-name" class="lg-input" placeholder="Full name, e.g. Mr. John Doe" aria-label="Full name">
-      <input id="reg-phone" class="lg-input" placeholder="Phone (11 digits)" aria-label="Phone">
-      <input id="reg-subject" class="lg-input" placeholder="Subject / department" aria-label="Subject or department">
-      <button class="lg-btn solid" type="button" id="go-sub">Submit application</button>
-      <button class="lg-btn ghost" type="button" id="go-back" style="margin-top:12px">Back to sign in</button>
-    </div>
-    <p class="lg-note lg-fine">${[sc.addr, sc.phone, sc.email].filter(Boolean).map(esc).join(' · ') || 'Demo: accounts are kept in this browser only.'}</p>
+    ${AV[AUTH.screen] ? AV[AUTH.screen]() : AV.signin()}
+    <p class="lg-note lg-fine">${[sc.addr, sc.phone, sc.email].filter(Boolean).map(esc).join(' · ')}</p>
   </div></section></div>`;
-  const si = () => trySignIn($('#lu').value, $('#lp').value);
-  $('#go-in').onclick = si; $('#lp').addEventListener('keydown', e => { if (e.key === 'Enter') si(); }); $('#lu').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lp').focus(); });
-  const sw = reg => { $('#form-signin').hidden = reg; $('#form-register').hidden = !reg; };
-  $('#go-reg').onclick = () => sw(true); $('#go-back').onclick = () => sw(false);
-  $('#go-sub').onclick = () => {
-    const name = $('#reg-name').value.trim(), phone = $('#reg-phone').value.trim().replace(/\s/g, ''), subject = $('#reg-subject').value.trim();
-    if (!name || !subject) { toast('Name and subject are required.'); return; }
-    if (!/^0\d{10}$/.test(phone)) { toast('Phone must be 11 digits starting with 0'); return; }
-    S.staff.push({id:'STF/' + String(nextNo(S.staff)).padStart(3, '0'), name, role:'Teacher', subject, phone, status:'Pending Approval', classes:[], teaches:''});
-    save(); toast('Application sent. Admin approval is required.'); sw(false);
-  };
-  $('#lu').focus();
+  const f1 = $('.lg-in input'); if (f1) f1.focus();
 }
 
 /* ---------- students: add one, import many ---------- */
@@ -3277,7 +3335,6 @@ function setExtra() {
   const C = S.cfg, sc = sch(), br = C.brand || {pr:'#37557f', ac:'#cf2a33'}, dates = (C.dates ||= {}), q = ui.q.toLowerCase();
   const wk = (a, b) => a && b && b >= a ? Math.round((new Date(b) - new Date(a)) / 6048e5) + ' weeks' : '–';
   const p = hexHsl(br.pr), sugg = [['Complementary', p.h + 180], ['Split 1', p.h + 150], ['Split 2', p.h + 210], ['Triad', p.h + 120]].map(([n, h]) => [n, hslHex(h, Math.max(.45, Math.min(.75, p.s + .1)), .48)]);
-  const accts = (S.users || []).filter(u => (u.role !== 'Parent' || q) && (u.name + u.u).toLowerCase().includes(q)).slice(0, 25);
   const chips = (arr, del, add, nm) => `<div class="tools">${arr.map(c => `<span class="tag">${esc(c)} <button class="x" data-act="${del}" data-arg="${esc(c)}" aria-label="Remove ${esc(c)}">×</button></span>`).join('')}<button class="btn g s" data-act="${add}">+ ${nm}</button></div>`;
   return `
     <div class="card mb-4"><h3 class="section-title">School profile</h3>
@@ -3299,10 +3356,7 @@ function setExtra() {
       <div class="tools my-2"><label class="hstack">Main colour <input type="color" data-brand="pr" value="${br.pr}"></label><label class="hstack">Accent colour <input type="color" data-brand="ac" value="${br.ac}"></label><label class="hstack">Sidebar colour <input type="color" data-brand="sb" value="${br.sb || hslHex(hexHsl(br.pr).h, Math.min(hexHsl(br.pr).s, .6), .30)}"></label><button class="btn g s" data-x="sbauto">Sidebar: auto</button></div>
       <p class="note mb-2">Complementary accents for your main colour. Tap one to use it:</p>
       <div class="tools">${sugg.map(s => `<button class="sw" style="background:linear-gradient(135deg,${br.pr} 50%,${s[1]} 50%)" data-act="brand" data-arg="${br.pr}|${s[1]}" aria-label="${s[0]} accent" title="${s[0]}"></button>`).join('')}</div></div>
-    <div class="card tw mb-4"><h3 class="section-title">Accounts</h3>
-      <p class="note mb-2">New staff and students get a login automatically. Default password: <b>${DEF_PW}</b> (they can change it). Search to find a student.</p>
-      <input data-in="search" value="${esc(ui.q)}" placeholder="Search name or ID" aria-label="Search accounts">
-      <table class="responsive"><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Password</th><th>Actions</th></tr></thead><tbody>${accts.map(u => `<tr><td>${esc(u.name)}</td><td><b>${esc(u.u.toUpperCase())}</b></td><td>${esc(L(u.role))}</td><td>${u.pw === null ? '<span class="tag wa">Default</span>' : '<span class="tag ok">Changed</span>'}</td><td><button class="btn g s" data-act="rpw" data-arg="${esc(u.u)}">Reset password</button></td></tr>`).join('')}</tbody></table></div>`;
+    <div class="card mb-4"><h3 class="section-title">Accounts &amp; approvals</h3><div id="acct-box"><p class="note">Loading accounts…</p></div></div>`;
 }
 document.addEventListener('change', e => {
   const t = e.target;
@@ -3448,29 +3502,15 @@ if (S.cfg.theme) {
   document.documentElement.dataset.theme = S.cfg.theme;
 }
 syncCfg(); applyBrand(); recalc();
-login();
-loadFromSupabase();
+bootAuth();
 
 /* ============================================================
-   V16 ADD-ONS (additive: demo sign-in, role insights, activity log,
+   V16 ADD-ONS (additive: role insights, activity log,
    announcement replies, table export, restore, shortcuts help)
    ============================================================ */
 (() => {
   const money = () => ['Admin','Bursar'].includes(role);
   const attRec = id => { const v = Object.values(S.att).map(d => d[id]).filter(Boolean); return v.length ? v.filter(x => x === 'Present' || x === 'Late').length / v.length : null; };
-
-  // ----- Demo quick sign-in (new login screen) -----
-  const DEMO = [['Admin','Overall Admin'],['Bursar','Bursar'],['Teacher','Teacher'],['Parent','Student / Parent']];
-  const demoIn = r => {
-    ensureUsers();
-    const a = S.users.find(x => x.role === r);
-    if (!a) { toast('No ' + L(r) + ' account found.'); return; }
-    role = a.role; ui.acct = a.u; ui.staffId = role === 'Teacher' ? a.ref : null; ui.kid = role === 'Parent' ? a.ref : null;
-    view = ROLES[role][0];
-    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-    shell();
-    if (unreadAnn().length) setTimeout(openNotif, 250);
-  };
 
   // ----- Insights -----
   const hints = () => {
@@ -3548,11 +3588,10 @@ loadFromSupabase();
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-x]'); if (!b) return;
     const x = b.dataset.x;
-    if (x === 'demo') demoIn(b.dataset.r);
-    else if (x === 'go') go(b.dataset.k);
+    if (x === 'go') go(b.dataset.k);
     else if (x === 'keys') help();
     else if (x === 'theme') theme();
-    else if (x === 'eye') { const i = $('#lp'); i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? 'Show' : 'Hide'; }
+    else if (x === 'eye') { const i = b.parentElement.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? 'Show' : 'Hide'; }
     else if (x === 'sbauto') { if (S.cfg.brand) delete S.cfg.brand.sb; applyBrand(); save(); render(); }
     else if (x === 'restore') $('#x-rs-file').click();
     else if (x === 'csv' || x === 'pdf') { const d = grab([...$('#v').querySelectorAll('table')][+b.dataset.i]); x === 'csv' ? download(NAV[view].toLowerCase() + '-' + today() + '.csv', csv(d.h, d.r)) : printTable(NAV[view], d); }
@@ -3577,8 +3616,6 @@ loadFromSupabase();
   let lastK = '', busy = false;
   const tick = () => {
     busy = false;
-    const sg = $('#form-signin');
-    if (sg && !sg.querySelector('.x-demo')) sg.querySelector('.lg-note')?.insertAdjacentHTML('beforebegin', `<div class="x-demo"><div class="lg-or"><span>quick demo</span></div><div class="x-demo-g">${DEMO.map(([r, n]) => `<button class="lg-btn ghost" type="button" data-x="demo" data-r="${r}">${n}</button>`).join('')}</div></div>`);
     if (!role) { lastK = ''; return; }
     const k = role + '|' + (ui.acct || ui.staffId || ui.kid || '');
     if (k !== lastK) { lastK = k; lg('Signed in as ' + meName()); save(); }
