@@ -470,6 +470,7 @@ const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE
 let supabaseReady = false;
 let supabaseSnapshot = { staff: new Map(), students: new Map(), payments: new Map() };
 let supabaseSyncQueue = Promise.resolve();
+let appStateSnapshot = null;
 
 /* ============================================================
    CONSTANTS
@@ -645,6 +646,38 @@ async function syncTable(table, records) {
   supabaseSnapshot[table] = current;
 }
 
+function serializableAppState() {
+  const state = {};
+  for (const [key, value] of Object.entries(S)) {
+    if (!['staff','students','pays'].includes(key)) state[key] = value;
+  }
+  return state;
+}
+
+async function syncAppState() {
+  if (!db || !supabaseReady) return;
+  const state = serializableAppState();
+  const serialized = JSON.stringify(state);
+  if (serialized === appStateSnapshot) return;
+
+  const row = { id:'main', state, updated_at:new Date().toISOString() };
+  let result = await db.from('app_state').select('id').eq('id','main').limit(1);
+  if (result.error) {
+    if (result.error.code === '42P01' || result.error.code === 'PGRST205' || /app_state.*(does not exist|not find)/i.test(result.error.message)) {
+      console.warn('Supabase app_state table is not created yet.');
+      storageAlert('Supabase setup needed: create the app_state table using supabase_setup.sql.');
+      return;
+    }
+    throw new Error('app_state lookup: ' + result.error.message);
+  }
+
+  result = (result.data && result.data.length)
+    ? await db.from('app_state').update(row).eq('id','main')
+    : await db.from('app_state').insert(row);
+  if (result.error) throw new Error('app_state save: ' + result.error.message);
+  appStateSnapshot = serialized;
+}
+
 function pushToSupabase() {
   if (!db || !supabaseReady) return Promise.resolve(false);
   // Serialize writes to avoid overlapping snapshots when several UI actions happen quickly.
@@ -653,6 +686,7 @@ function pushToSupabase() {
       await syncTable('staff', S.staff || []);
       await syncTable('students', S.students || []);
       await syncTable('payments', S.pays || []);
+      await syncAppState();
       console.log('Supabase changes saved.');
       return true;
     } catch (e) {
@@ -670,10 +704,11 @@ async function loadFromSupabase() {
     return false;
   }
   try {
-    const [st, stu, pay] = await Promise.all([
+    const [st, stu, pay, state] = await Promise.all([
       db.from('staff').select('*'),
       db.from('students').select('*'),
-      db.from('payments').select('*')
+      db.from('payments').select('*'),
+      db.from('app_state').select('id,state,updated_at').eq('id','main')
     ]);
     for (const [name, result] of [['staff', st], ['students', stu], ['payments', pay]]) {
       if (result.error) throw new Error(name + ' load: ' + result.error.message);
@@ -681,6 +716,18 @@ async function loadFromSupabase() {
     S.staff = (st.data || []).map(r => ({ ...r, id:String(r.id), classes:Array.isArray(r.classes) ? r.classes : [], teaches:r.teaches || r.subject || '' }));
     S.students = (stu.data || []).map(r => ({ ...r, id:String(r.id) }));
     S.pays = (pay.data || []).map(r => ({ ...r, id:String(r.id), sid:String(r.sid), amt:Number(r.amt) || 0, ...(r.rev_date ? {rev:{d:r.rev_date, why:r.rev_why || '', by:r.rev_by || ''}} : {}) }));
+    if (!state.error && state.data && state.data[0]?.state) {
+      const remote = state.data[0].state;
+      for (const key of Object.keys(remote)) {
+        if (!['staff','students','pays'].includes(key)) S[key] = remote[key];
+      }
+      S = migrate(S);
+      appStateSnapshot = JSON.stringify(serializableAppState());
+    } else if (state.error) {
+      if (state.error.code === '42P01' || state.error.code === 'PGRST205' || /app_state.*(does not exist|not find)/i.test(state.error.message)) {
+        storageAlert('Supabase setup needed: run supabase_setup.sql in the Supabase SQL Editor.');
+      }
+    }
     supabaseSnapshot = {
       staff: new Map(S.staff.map(x => { const r = dbRow.staff(x); return [r.id, r]; })),
       students: new Map(S.students.map(x => { const r = dbRow.students(x); return [r.id, r]; })),
