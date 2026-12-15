@@ -1029,6 +1029,7 @@ function logout() { closeAllModals(); closeS360(true); closeNotif(); role = null
    RENDER DISPATCH
    ============================================================ */
 function render() {
+  if (!role) { login(); return; }
   ensureUsers();
   const fn = {dash, rep, stu, staff, pay, inv, att, res, ann, tt, asg, qm, chat, help, my, set}[view];
   $('#v').innerHTML = fn ? fn() : '<div class="empty">Coming soon.</div>';
