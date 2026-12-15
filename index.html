@@ -464,11 +464,9 @@ main{background:transparent}
 "use strict";
 
 // Supabase connection. Replace the URL with your Supabase project's Project URL.
-const SUPABASE_URL = 'https://mulvbduudgknchnjmjjgg.supabase.co';
-const sb_publishable_1LYfYO1YpNTtkzcnxAu5-Q_hptR_B7f = 'sb_publishable_1LYfYO1YpNTtkzcnxAu5-Q_hptR_B7f';
-const db = (window.supabase && SUPABASE_URL !== 'https://mulvbdudgkgnchjmjjgg.supabase.co')
-  ? window.supabase.createClient(SUPABASE_URL, sb_publishable_1LYfYO1YpNTtkzcnxAu5-Q_hptR_B7f)
-  : null;
+const SUPABASE_URL = 'https://mulvbdudgkgnchjmjjgg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_1LYfYO1YpNTtkzcnxAu5-Q_hptR_B7f';
+const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 let supabaseReady = false;
 let supabaseSnapshot = { staff: new Map(), students: new Map(), payments: new Map() };
 let supabaseSyncQueue = Promise.resolve();
