@@ -736,7 +736,7 @@ function pushToSupabase() {
   return supabaseSyncQueue;
 }
 
-async function loadFromSupabase() {
+async function loadFromSupabase(retry = 0) {
   if (!db) {
     console.warn('Supabase is not configured. Set SUPABASE_URL to your project URL.');
     return false;
@@ -791,9 +791,14 @@ async function loadFromSupabase() {
     supabaseReady = true;
     if (!hasSyncManifest) await pushToSupabase();
     console.log('Loaded school records and section tables from Supabase.');
+    storageAlert('');
     if (typeof render === 'function') render();
     return true;
   } catch (e) {
+    if (retry < 2 && /could not find the table .*schema cache/i.test(e.message || String(e))) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      return loadFromSupabase(retry + 1);
+    }
     console.error('Supabase load failed:', e);
     storageAlert('Could not load school records from Supabase: ' + (e.message || e));
     return false;
