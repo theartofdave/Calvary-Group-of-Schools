@@ -4,7 +4,7 @@
    or is returning from an email / Google link (those flows must reach the app directly). */
 (function () {
   try {
-    var back = /[?&](code|error|error_description|reset|app)=|access_token|type=recovery/.test(location.search + location.hash);
+    var back = /[?&](code|error|error_description|reset|app|invite)=|access_token|type=recovery/.test(location.search + location.hash);
     var signed = Object.keys(localStorage).some(function (k) { return /^sb-.+-auth-token/.test(k); });
     if (!back && !signed) document.documentElement.setAttribute('data-lp', '1');
   } catch (e) {}
@@ -43,7 +43,7 @@ const ROLES = {
 };
 const ROLE_LABEL = {Admin:'Overall Admin', Bursar:'Bursar', Parent:'Student / Parent'};
 const L = r => ROLE_LABEL[r] || r;
-const NAV = {dash:'Dashboard',rep:'Analytics',stu:'Students',staff:'Staff',pay:'Fees',inv:'Invoices',att:'Attendance',res:'Results',tt:'Timetable',asg:'Homework',qm:'Question maker',ann:'Announcements',chat:'Chat',my:'My portal',set:'Settings',help:'Help',codes:'Give access codes'};
+const NAV = {dash:'Dashboard',rep:'Analytics',stu:'Students',staff:'Staff',pay:'Fees',inv:'Invoices',att:'Attendance',res:'Results',tt:'Timetable',asg:'Homework',qm:'Question maker',ann:'Announcements',chat:'Chat',my:'My portal',set:'Settings',help:'Help',codes:'Accounts & approvals'};
 const NAV_GROUPS = [
   ['Overview','g-ov',['dash','codes','my','rep']],
   ['People','g-pe',['stu','staff']],
@@ -607,7 +607,7 @@ function render() {
   const fn = {dash, rep, stu, staff, pay, inv, att, res, ann, tt, asg, qm, chat, help, my, set, codes}[view];
   $('#v').innerHTML = fn ? fn() : '<div class="empty">Coming soon.</div>';
   wireTableCards();
-  if (view === 'codes' && role === 'Admin') loadAccts();
+  if (view === 'codes' && role === 'Admin') { loadInvites(); loadAccts(); }
 }
 
 function wireTableCards() {
@@ -1245,7 +1245,7 @@ function my() {
 
 /* ----- Settings ----- */
 function codes() {
-  return `<div class="card mb-4"><h3 class="section-title">Accounts &amp; approvals</h3><div id="acct-box"><p class="note">Loading accounts…</p></div></div>`;
+  return `<div id="inv-box"></div><div class="card mb-4"><h3 class="section-title">Registered accounts</h3><div id="acct-box"><p class="note">Loading accounts…</p></div></div>`;
 }
 function set() {
   const C = S.cfg;
@@ -2593,6 +2593,7 @@ const AV = {
     <label class="lg-lab" for="au-code">School code</label>${afld('au-code', 'lock', 'text', 'e.g. CEDAR-7K4MP', 'off', AUTH.code || '')}
     <label class="lg-lab" for="au-name">Full name</label>${afld('au-name', 'user', 'text', 'e.g. Mrs. Jane Doe', 'name', AUTH.name)}
     <label class="lg-lab" for="au-email">Email address</label>${afld('au-email', 'mail', 'email', 'you@example.com', 'email', AUTH.email)}
+    <label class="lg-lab" for="au-phone">Phone number</label>${afld('au-phone', 'user', 'tel', '08031234567', 'tel')}
     <label class="lg-lab" for="au-pw">Password</label>${afld('au-pw', 'lock', 'password', 'Create a password', 'new-password')}
     <label class="lg-lab" for="au-pw2">Confirm password</label>${afld('au-pw2', 'lock', 'password', 'Repeat the password', 'new-password')}
     <p class="lg-note" style="text-align:left;margin:-4px 0 16px">${PASS_HINT}</p>
@@ -2611,10 +2612,14 @@ const AV = {
   verify: () => `<h1>Verify your email</h1><p class="lg-sub">We sent a verification link to <b>${esc(AUTH.email || 'your email')}</b>. Open it to confirm your address, then sign in.</p>${aMsg()}
     <button class="lg-btn solid" type="button" data-au="resend">Send the link again</button>
     <p class="lg-note">${lnk('signin', 'Back to sign in')}</p>`,
-  pending: () => `<h1>Enter your school code</h1><p class="lg-sub">Your account is not linked yet. Ask the school office for a code.</p>${aMsg()}
-    <label class="lg-lab" for="au-code">School code</label>${afld('au-code', 'lock', 'text', 'School code', 'off')}
-    <button class="lg-btn solid" type="button" data-au="redeem">Continue</button>
-    <p class="lg-note">${lnk('out', 'Sign out')}</p>`,
+  pending: () => `<h1>Finish your registration</h1><p class="lg-sub">${esc(AUTH.email)}</p>${aMsg()}
+    <label class="lg-lab" for="au-code">School code</label>${afld('au-code', 'lock', 'text', 'e.g. CEDAR-7K4MP', 'off', AUTH.code || '')}
+    <label class="lg-lab" for="au-name">Full name</label>${afld('au-name', 'user', 'text', 'Full name', 'name', AUTH.name)}
+    <label class="lg-lab" for="au-phone">Phone number</label>${afld('au-phone', 'user', 'tel', '08031234567', 'tel')}
+    <label class="lg-lab" for="au-pw">Create a password for this website</label>${afld('au-pw', 'lock', 'password', 'Not your Google password', 'new-password')}
+    <label class="lg-lab" for="au-pw2">Confirm password</label>${afld('au-pw2', 'lock', 'password', 'Repeat the password', 'new-password')}
+    <p class="lg-note" style="text-align:left">${PASS_HINT}</p>
+    <button class="lg-btn solid" type="button" data-au="redeem">Finish</button><p class="lg-note">${lnk('out', 'Sign out')}</p>`,
   blocked: () => `<h1>Account suspended</h1><p class="lg-sub">This account has been suspended. Please contact the school administrator.</p><p class="lg-note">${lnk('out', 'Sign out')}</p>`,
   fail: () => `<h1>Something went wrong</h1>${aMsg()}<button class="lg-btn solid" type="button" data-au="retry">Try again</button><p class="lg-note">${lnk('out', 'Sign out')}</p>`
 };
@@ -2654,25 +2659,23 @@ const AU = {
     AUTH.code = code;
     const bad = !code ? 'Enter your school code.' : name.length < 3 ? 'Enter your full name.' : !EMAIL_RE.test(email) ? 'Enter a valid email address.' : !passOk(pw) ? PASS_HINT : pw !== av('au-pw2') ? 'The two passwords do not match.' : '';
     if (bad) return authScreen('signup', {err:bad});
-    const {data, error} = await db.auth.signUp({email, password:pw, options:{data:{full_name:name}, emailRedirectTo:redirectUrl()}});
+    try { sessionStorage.setItem('cgs-code', code); } catch (e) {}
+    const {data, error} = await db.auth.signUp({email, password:pw, options:{data:{full_name:name, phone:av('au-phone').trim()}, emailRedirectTo:redirectUrl()}});
     if (error) return authScreen('signup', {err:authErr(error)});
     if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return authScreen('signin', {err:'This email already has an account. Sign in, then enter your code.'});
     if (!data.session) authScreen('verify', {email});
   },
   async redeem() {
-    const code = av('au-code').trim().toUpperCase();
-    if (!code) return authScreen('pending', {err:'Enter your school code.'});
-    const {error} = await db.rpc('redeem_code', {p_code:code});
-    if (error) return authScreen('pending', {err:error.message});
+    const code = av('au-code').trim().toUpperCase(), name = av('au-name').trim(), phone = av('au-phone').trim(), pw = av('au-pw');
+    const fail = err => authScreen('pending', {err, code});
+    if (!passOk(pw)) return fail(PASS_HINT);
+    if (pw !== av('au-pw2')) return fail('The two passwords do not match.');
+    const u = await db.auth.updateUser({password:pw});
+    if (u.error && !/different from the old/i.test(u.error.message)) return fail(authErr(u.error));
+    const {error} = await db.rpc('complete_registration', {p_code:code, p_name:name, p_phone:phone});
+    if (error) return fail(error.message);
     const {data} = await db.auth.getSession();
     await enterApp(data.session);
-  },
-  async googlejoin() {
-    const code = av('au-code').trim().toUpperCase();
-    if (!code) return authScreen('signup', {err:'Enter your school code first.'});
-    AUTH.code = code;
-    try { sessionStorage.setItem('cgs-code', code); } catch (e) {}
-    await AU.google();
   },
   async google() {
     const {error} = await db.auth.signInWithOAuth({provider:'google', options:{redirectTo:redirectUrl()}});
@@ -2733,8 +2736,10 @@ async function enterApp(session) {
     if (p.status !== 'active' || !ROLES[p.role]) {
       let code = AUTH.code; AUTH.code = '';
       try { code = code || sessionStorage.getItem('cgs-code'); sessionStorage.removeItem('cgs-code'); } catch (e) {}
-      if (code) {
-        const {error:ce} = await db.rpc('redeem_code', {p_code:code});
+      const m = u.user_metadata || {};
+      AUTH.email = u.email; AUTH.name = m.full_name || ''; AUTH.code = code || '';
+      if (code && m.phone && u.app_metadata.provider === 'email') {
+        const {error:ce} = await db.rpc('complete_registration', {p_code:code, p_name:m.full_name, p_phone:m.phone});
         if (ce) return authScreen('pending', {err:ce.message});
         AUTH.entering = false; return await enterApp(session);
       }
@@ -2755,13 +2760,15 @@ async function onAuth(ev, session, urlMsg) {
   try {
     if (ev === 'PASSWORD_RECOVERY' || (AUTH.recovery && session)) { AUTH.recovery = true; return authScreen('newpw'); }
     if (ev === 'SIGNED_OUT') { if (role) { wipeSession(); authScreen('signin', {note:'Your session has ended. Please sign in again.'}); } return; }
-    if (!session) { AUTH.recovery = false; if (ev === 'INITIAL_SESSION') authScreen('signin', urlMsg ? {err:urlMsg} : {}); return; }
+    if (!session) { AUTH.recovery = false; if (ev === 'INITIAL_SESSION') authScreen(AUTH.code ? 'signup' : 'signin', urlMsg ? {err:urlMsg} : {}); return; }
     if (ev === 'TOKEN_REFRESHED' || ev === 'USER_UPDATED' || session.user.id === enteredUid) return;
     await enterApp(session);
   } catch (e) { console.error('Auth state error:', e && e.message); authScreen('fail', {err:'Something went wrong. Please refresh the page.'}); }
   finally { try { if (/[?&](code|error|error_description|reset)=|access_token/.test(location.search + location.hash)) history.replaceState(null, '', location.pathname); } catch (e) {} }
 }
 function bootAuth() {
+  const inv = new URLSearchParams(location.search);
+  if (inv.get('invite')) { AUTH.code = inv.get('invite'); AUTH.email = inv.get('email') || ''; try { sessionStorage.setItem('cgs-code', AUTH.code); } catch (e) {} }
   if (!db) return authScreen('fail', {err:'The school server is not configured. Please contact the administrator.'});
   const qs = new URLSearchParams(location.search), hs = new URLSearchParams(location.hash.replace(/^#/, ''));
   const urlErr = qs.get('error_description') || hs.get('error_description') || '';
@@ -2796,12 +2803,7 @@ async function loadAccts() {
   if (!document.getElementById('acct-box')) return;
   if (error) { box.innerHTML = `<div class="er" role="alert">Could not load accounts. ${esc(error.message)}</div>`; return; }
   const opt = (v, cur, t) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(t || v)}</option>`;
-  box.innerHTML = `<p class="note mb-2"><b>Create a school code.</b> Choose a role. For a teacher or parent, also type the staff or student ID. Each code works once and lasts 30 days.</p>
-    <p><select id="code-role" aria-label="Role for code">${['Teacher', 'Parent', 'Bursar', 'Admin'].map(r => opt(r, 'Teacher', L(r))).join('')}</select>
-    <input id="code-ref" placeholder="Staff / student ID" aria-label="Staff or student ID">
-    <button class="btn s" data-x="code-new">Create code</button></p>
-    <p id="code-out" role="status"></p>
-    <p class="note mb-2">Accounts that have not used a code show as <b>pending</b>. Choose their role, link teachers to a staff ID (e.g. STF/001) and parents / students to a student ID, then set the status to <b>active</b>.</p>
+  box.innerHTML = `<p class="note mb-2">Accounts that have not used a code show as <b>pending</b>. Choose their role, link teachers to a staff ID (e.g. STF/001) and parents / students to a student ID, then set the status to <b>active</b>.</p>
     <div class="tw"><table><thead><tr><th>Person</th><th>Role</th><th>Linked ID</th><th>Status</th><th></th></tr></thead><tbody>${data.map(p => `<tr data-pid="${p.id}">
       <td>${esc(p.full_name || '–')}<br><small class="mu">${esc(p.email)}</small></td>
       <td><select data-f="role" aria-label="Role">${opt('', p.role || '', 'Choose role')}${['Admin', 'Bursar', 'Teacher', 'Parent'].map(r => opt(r, p.role, L(r))).join('')}</select></td>
@@ -2824,16 +2826,47 @@ document.addEventListener('click', async e => {
   toast('Account saved');
 });
 
+const SECTIONS = [['Teacher','Teacher invitations','Staff ID e.g. STF/001'], ['Bursar','Staff (bursar) invitations',''], ['Admin','Administrator invitations',''], ['Parent','Parent invitations','Student ID']];
+let INVITES = [];
+async function loadInvites() {
+  const box = document.getElementById('inv-box'); if (!box || !db) return;
+  const {data, error} = await db.rpc('list_invites');
+  if (error) { box.innerHTML = `<div class="er">Run SETUP.sql in Supabase. ${esc(error.message)}</div>`; return; }
+  INVITES = data;
+  box.innerHTML = `<input id="inv-q" type="search" placeholder="Search email, name or status" aria-label="Search invitations">` + SECTIONS.map(([r, title, ph]) => `<div class="card mb-4" data-role="${r}"><h3 class="section-title">${title}</h3>
+    <p><input type="email" data-i="email" placeholder="Email address" aria-label="Email address"> ${ph ? `<input data-i="ref" placeholder="${ph}" aria-label="${ph}">` : ''} <button class="btn s" data-inv="send">Send invitation</button></p>
+    <div class="tw"><table><tbody>${data.filter(x => x.role === r).map(x => `<tr data-row="${x.id}"><td>${esc(x.email)}<br><small class="mu">${esc(x.name || '')}</small></td><td>${x.state}</td><td>${new Date(x.created_at).toLocaleDateString()}</td>
+      <td>${x.state === 'Active' ? '' : `<button class="btn g s" data-inv="resend">Resend</button> <button class="btn g s" data-inv="revoke">Revoke</button>`}</td></tr>`).join('') || '<tr><td class="mu">No invitations yet.</td></tr>'}</tbody></table></div></div>`).join('');
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'inv-q') return;
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll('[data-row]').forEach(tr => tr.hidden = !tr.textContent.toLowerCase().includes(q));
+});
+async function sendInvite(email, r, ref) {
+  const {data:code, error} = await db.rpc('send_invite', {p_email:email, p_role:r, p_ref:ref || null});
+  if (error) return toast(error.message);
+  const link = `${redirectUrl()}?app=1&invite=${code}&email=${encodeURIComponent(email)}`;
+  const body = `Welcome to ${sch().name}.\n\nYou are invited as: ${L(r)}\nYour school code: ${code}\n\nComplete your registration:\n${link}\n\nOr open the website, tap "I have a school code" and enter the code. It expires in 7 days.`;
+  await loadInvites();
+  const {o, close} = dialog(`<h3>Invitation ready</h3><p>Code: <b style="user-select:all">${esc(code)}</b></p><textarea rows="8" readonly>${esc(body)}</textarea>
+    <div class="row"><button class="btn g" data-g="no">Close</button><button class="btn g" data-g="copy">Copy message</button><a class="btn" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Your invitation to ' + sch().name)}&body=${encodeURIComponent(body)}">Open email</a></div>`);
+  o.querySelector('[data-g="no"]').onclick = close;
+  o.querySelector('[data-g="copy"]').onclick = () => navigator.clipboard.writeText(body).then(() => toast('Copied'));
+}
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-x="code-new"]'); if (!b) return;
-  const r = av('code-role'), ref = av('code-ref').trim();
-  if (r === 'Teacher' && !S.staff.some(x => x.id === ref)) return toast('Enter an existing staff ID.');
-  if (r === 'Parent' && !allS().some(x => x.id === ref)) return toast('Enter an existing student ID.');
-  b.disabled = true;
-  const {data, error} = await db.rpc('create_code', {p_role:r, p_ref:(r === 'Teacher' || r === 'Parent') ? ref : null});
-  b.disabled = false;
-  if (error) return toast('Could not create code: ' + error.message);
-  document.getElementById('code-out').innerHTML = `Give them this code: <b style="font-size:20px;user-select:all">${esc(data)}</b>`;
+  const b = e.target.closest('[data-inv]'); if (!b) return;
+  if (b.dataset.inv === 'send') {
+    const card = b.closest('[data-role]'), r = card.dataset.role, val = k => ((card.querySelector(`[data-i="${k}"]`) || {}).value || '').trim();
+    const email = val('email'), ref = val('ref');
+    if (r === 'Teacher' && !S.staff.some(x => x.id === ref)) return toast('Enter an existing staff ID.');
+    if (r === 'Parent' && !allS().some(x => x.id === ref)) return toast('Enter an existing student ID.');
+    return sendInvite(email, r, ref);
+  }
+  const x = INVITES.find(i => i.id === b.closest('[data-row]').dataset.row);
+  if (b.dataset.inv === 'resend') return sendInvite(x.email, x.role, x.ref);
+  const {error} = await db.rpc('revoke_invite', {p_id:x.id});
+  error ? toast(error.message) : loadInvites();
 });
 
 /* ---------- sign-in art: silhouetted school-motif droplets ---------- */
@@ -3069,7 +3102,7 @@ const GUIDE = {
   ann:['Announcements','Sends notices to everyone, parents, teachers or one class, and records who has acknowledged them.','Mark urgent notices Important. Check the acknowledged list before the event.','A word sent early saves a hundred steps tomorrow.','notice news acknowledge read bell'],
   chat:['Chat','Lets staff talk in a shared Staff room or in private one-to-one chats.','Use the Staff room for school-wide questions and private chats for one-to-one matters.','Good schools are conversations that never quite end.','message talk teachers staff room'],
   set:['Settings','Holds the school logo, address, terms, classes, subjects, colours, fees and accounts.','Do the set-up once at the start of a session: terms, classes, subjects, then add teachers and students.','Set the foundations true, and the whole house stands straight.','logo address colour theme classes subjects term password accounts fee grading backup'],
-  codes:['Give access codes','Creates the codes that staff and parents use to join, and lists every account.','Choose a role, add the staff or student ID if asked, press Create code and send the code to that one person.','Open the door for the right people.','code access account approve bursar teacher parent'],
+  codes:['Accounts & approvals','Creates the codes that staff and parents use to join, and lists every account.','Choose a role, add the staff or student ID if asked, press Create code and send the code to that one person.','Open the door for the right people.','code access account approve bursar teacher parent'],
   help:['Help','Searches the whole app for pages, students, staff, announcements and invoices, and explains each feature.','Type what you are looking for, for example “part payment” or “logo”, and open the result.','Ask, and the path will unfold; seek, and the page will answer.','search find how guide tour']
 };
 function guideDialog(k) {
