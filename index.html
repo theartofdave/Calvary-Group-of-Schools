@@ -20,6 +20,91 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="tip" role="tooltip"></div>
 
+<!-- ===== LANDING PAGE ===== -->
+<template id="lp-template">
+<a class="skip" href="#explore">Skip to content</a>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="Calvary Group of Schools">
+    <img id="lpCrest" alt="" width="40" height="40">
+    <span>Calvary Group of Schools</span>
+  </a>
+  <nav class="nav-r">
+    <a class="link" data-route="login" href="#">Sign In</a>
+    <a class="btn btn-red sm" data-route="login" href="#">Enter Calvary</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <canvas id="dust" aria-hidden="true"></canvas>
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    <div class="hero-in">
+      <div class="hero-txt">
+        <p class="kicker">Calvary Central</p>
+        <h1>A Whole School World.<br>Connected.</h1>
+        <p class="lead">Everything happening across Calvary, brought together in one beautiful digital experience.</p>
+        <div class="cta">
+          <a class="btn btn-navy" href="#explore">Explore Calvary</a>
+          <a class="btn btn-ghost" data-route="login" href="#">Enter Your Workspace</a>
+        </div>
+      </div>
+      <div class="stage-wrap">
+        <div class="stage" id="heroStage"></div>
+        <p class="cap" id="heroCap" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="eco" id="explore">
+    <div class="wrap">
+      <h2 class="rv">One Place. So Much Happening.</h2>
+      <p class="sub rv">Four areas, one connected school. Select a droplet to light up its corner of Calvary.</p>
+      <div class="eco-grid rv">
+        <div class="stage big" id="ecoStage"></div>
+        <div class="panel" id="ecoPanel" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="show">
+    <div class="wrap">
+      <h2 class="rv">The real platform, behind the door.</h2>
+      <p class="sub rv">Calvary Central leads into the working Calvary school management system. Sign in and you see only what your role allows.</p>
+      <div class="browsers rv" id="browsers">
+        <div class="bw back" data-depth="14">
+          <div class="bar"><i></i><i></i><i></i></div>
+          <div class="body"><div class="sk w60"></div><div class="sk w90"></div><div class="sk w40"></div><div class="sk w75"></div></div>
+        </div>
+        <div class="bw front" data-depth="30">
+          <div class="bar"><i></i><i></i><i></i><span>calvary / dashboard</span></div>
+          <div class="app">
+            <ul class="side"><li class="on">Dashboard</li><li>Attendance</li><li>Results</li><li>Fees</li><li>Settings</li></ul>
+            <div class="main">
+              <div class="row"><div class="sk tile"></div><div class="sk tile"></div><div class="sk tile"></div></div>
+              <div class="sk w90"></div><div class="sk w75"></div><div class="sk w60"></div><div class="sk w90"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="blob b4"></div><div class="blob b5"></div>
+    <div class="wrap">
+      <h2 class="rv">Welcome to Calvary Group of Schools.</h2>
+      <p class="sub rv">One connected future starts here.</p>
+      <a class="btn btn-big rv" id="finalBtn" data-route="login" href="#"><span>Enter Calvary</span></a>
+      <p class="new rv">First time here? <a data-route="onboard" href="#">Get Started</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">Calvary Group of Schools</footer>
+<div class="veil" id="veil" aria-hidden="true"></div>
+
+</template>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="script.js"></script>
 
