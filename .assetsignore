@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.github/
+wrangler.toml
+.gitignore
+.assetsignore
+README.md
+src/
+schema.sql
+stage1.sql
+CNAME
