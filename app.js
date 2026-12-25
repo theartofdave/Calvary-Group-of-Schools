@@ -567,7 +567,7 @@ function shell() {
 
   $('#root').innerHTML = `<div class="app">
     <aside id="sb" aria-label="Main navigation">
-      <div class="brand"><span class="logo-tile"><img class="logo" src="${logoSrc()}" alt="${esc(sch().name)} logo"></span><div>${esc(sch().name)}</div></div>
+      <div class="brand"><span class="logo-tile"><img class="logo" src="${logoSrc()}" alt="Calvary Group of Schools logo"></span><div>Calvary Group<br>of Schools</div></div>
       <nav>${navHTML}</nav>
       <div class="side-foot"><div class="g-st">${available.includes('set') ? navBtn('set') : ''}${available.includes('help') ? navBtn('help') : ''}</div><button class="btn g" data-act="chpw">Change password</button><button class="btn g" data-act="logout">Sign out</button></div>
     </aside>
@@ -847,7 +847,7 @@ function receipt(id) {
   const p = S.pays.find(x => x.id === id);
   const s = allS().find(x => x.id === p.sid) || {};
   const {o, close} = dialog(`
-    <h3 class="tc"><img class="logo-print" src="${logoSrc()}" alt=""><br>${esc(sch().name)}<br><small class="mu">Payment Receipt${p.rev?' — REVERSED':''}</small></h3>
+    <h3 class="tc"><img class="logo-print" src="${logoSrc()}" alt=""><br>Calvary Group of Schools<br><small class="mu">Payment Receipt${p.rev?' — REVERSED':''}</small></h3>
     <p>Receipt: <b>${p.id}</b><br>Date: ${p.date}<br>Student: ${esc(s.name)} (${esc(s.cls)})<br>Session/Term: ${S.cfg.session} · ${p.term}<br>Method: ${p.method}${p.ref?' · Ref '+esc(p.ref):''}${p.rev?'<br>Reversed '+p.rev.d+': '+esc(p.rev.why):''}</p>
     <h2 class="tc my-2">${p.rev?'<s>'+fmt(p.amt)+'</s>':fmt(p.amt)}</h2>
     <p>Balance: <b>${fmt(s.id ? owe(s) : 0)}</b></p>
@@ -1037,7 +1037,7 @@ function reportCard(id) {
   const a = avg(id);
   const af = S.aff[id] || {};
   const {o, close} = dialog(`
-    <h3 class="tc"><img class="logo-print" src="${logoSrc()}" alt=""><br>${esc(sch().name)}<br><small class="mu">Report Card – ${S.cfg.term}, ${S.cfg.session}</small></h3>
+    <h3 class="tc"><img class="logo-print" src="${logoSrc()}" alt=""><br>Calvary Group of Schools<br><small class="mu">Report Card – ${S.cfg.term}, ${S.cfg.session}</small></h3>
     <p><span class="av" aria-hidden="true">${ini(s.name)}</span><b>${esc(s.name)}</b> · ${s.id} · ${s.cls}</p>
     <div class="tw"><table>
       <thead><tr><th>Subject</th><th>CA</th><th>Exam</th><th>Total</th><th>Grade</th><th>Remark</th></tr></thead>
@@ -1572,7 +1572,7 @@ function printReportCard(id) {
   }).join('');
   const {o, close} = dialog(`
     <div class="rc-sheet">
-      <h3 class="tc"><img class="logo-print" src="${logoSrc()}" alt=""><br>${esc(sch().name)}<br><small class="mu">Student Report Card – ${esc(S.cfg.term)}, ${esc(S.cfg.session)}</small></h3>
+      <h3 class="tc"><img class="logo-print" src="${logoSrc()}" alt=""><br>Calvary Group of Schools<br><small class="mu">Student Report Card – ${esc(S.cfg.term)}, ${esc(S.cfg.session)}</small></h3>
       <p><span class="av" aria-hidden="true">${ini(s.name)}</span><b>${esc(s.name)}</b> · ${esc(s.id)} · ${esc(s.cls)}${s.gender && s.gender !== '–' ? ' · ' + esc(s.gender) : ''}</p>
       <div class="att-summary">
         <div class="card"><b>${a === null ? '–' : a.toFixed(1) + '%'}</b><span>Average</span></div>
@@ -2075,7 +2075,7 @@ body{font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--te
   </div>
 </header>
 <div class="container">
-  <div class="letterhead"><img src="${logoSrc()}" alt="School logo"><div><b>${esc(sch().name || subName())}</b><small>Motto: All-Round Excellence</small><small>${[sch().addr, sch().phone, sch().email].filter(Boolean).map(esc).join(' · ')}</small></div></div>
+  <div class="letterhead"><img src="${logoSrc()}" alt="School logo"><div><b>${esc(sch().name || 'Calvary Group of Schools')}</b><small>Motto: All-Round Excellence</small><small>${[sch().addr, sch().phone, sch().email].filter(Boolean).map(esc).join(' · ')}</small></div></div>
   <section class="quiz-intro">
     <h1 class="quiz-title" id="quizTitle">Quiz Title</h1>
     <p class="quiz-topic" id="quizTopic">Topic derived from the supplied notes</p>
@@ -2538,8 +2538,7 @@ function toggleTheme(){
 /* ============================================================
    v15 · ACCOUNTS · SETUP · INVOICES · ANALYTICS · CHAT · GUIDE · HELP
    ============================================================ */
-const subName = () => { try { const s = location.hostname.split('.')[0]; const m = {calvary:'Calvary Group of Schools'}; return m[s] || (s && s!=='www' && s!=='eduone' ? s.replace(/[-_]/g,' ').replace(/\b\w/g,c=>c.toUpperCase()) : 'Calvary Group of Schools'); } catch(e){ return 'Calvary Group of Schools'; } };
-const sch = () => (S.cfg.school ||= {name: subName(), addr:'', phone:'', email:'', logo:''});
+const sch = () => (S.cfg.school ||= {name:'Calvary Group of Schools', addr:'', phone:'', email:'', logo:''});
 const logoSrc = () => (S.cfg && S.cfg.school && S.cfg.school.logo) || LOGO;
 const syncCfg = () => { if (S.cfg.classes && S.cfg.classes.length) { CL.length = 0; CL.push(...S.cfg.classes); } if (S.cfg.subjects && S.cfg.subjects.length) { SUBJ.length = 0; SUBJ.push(...S.cfg.subjects); } };
 const parseClass = v => CL.find(c => c.toLowerCase().replace(/\s+/g, '') === String(v || '').toLowerCase().replace(/\s+/g, ''));
@@ -3217,7 +3216,7 @@ bootAuth();
   const printTable = (title, d) => {
     const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.append(f);
     const w = f.contentWindow.document;
-    w.write(`<title>${esc(title)}</title><style>body{font:12px system-ui;padding:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left}.lh{display:flex;align-items:center;gap:14px;border-bottom:3px solid #1c3d6e;padding-bottom:10px;margin-bottom:14px}.lh img{width:68px;height:68px;object-fit:contain}.lh b{font-size:20px;text-transform:uppercase;display:block}.lh small{display:block;color:#333}</style><div class="lh"><img src="${logoSrc()}" alt=""><div><b>${esc(sch().name || subName())}</b><small>Motto: All-Round Excellence</small><small>${[sch().addr, sch().phone, sch().email].filter(Boolean).map(esc).join(' · ')}</small></div></div><h3>${esc(title)} · ${today()}</h3><table><tr>${d.h.map(x => `<th>${esc(x)}</th>`).join('')}</tr>${d.r.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`);
+    w.write(`<title>${esc(title)}</title><style>body{font:12px system-ui;padding:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left}.lh{display:flex;align-items:center;gap:14px;border-bottom:3px solid #1c3d6e;padding-bottom:10px;margin-bottom:14px}.lh img{width:68px;height:68px;object-fit:contain}.lh b{font-size:20px;text-transform:uppercase;display:block}.lh small{display:block;color:#333}</style><div class="lh"><img src="${logoSrc()}" alt=""><div><b>${esc(sch().name || 'Calvary Group of Schools')}</b><small>Motto: All-Round Excellence</small><small>${[sch().addr, sch().phone, sch().email].filter(Boolean).map(esc).join(' · ')}</small></div></div><h3>${esc(title)} · ${today()}</h3><table><tr>${d.h.map(x => `<th>${esc(x)}</th>`).join('')}</tr>${d.r.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`);
     w.close(); f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 1500);
   };
   const addExport = () => {
@@ -3299,7 +3298,7 @@ bootAuth();
    ============================================================ */
 (() => {
   // ---------- Letterhead on every printed modal ----------
-  const lhHTML = () => { const c = sch(); return `<div class="lh"><img src="${logoSrc()}" alt=""><div><b>${esc(c.name || subName())}</b><small>Motto: All-Round Excellence</small><small>${[c.addr, c.phone, c.email].filter(Boolean).map(esc).join(' · ')}</small></div></div>`; };
+  const lhHTML = () => { const c = sch(); return `<div class="lh"><img src="${logoSrc()}" alt=""><div><b>${esc(c.name || 'Calvary Group of Schools')}</b><small>Motto: All-Round Excellence</small><small>${[c.addr, c.phone, c.email].filter(Boolean).map(esc).join(' · ')}</small></div></div>`; };
   addEventListener('beforeprint', () => document.querySelectorAll('.ov .md').forEach(m => {
     if (m.querySelector('.lh') || m.querySelector('img[class*="logo"]')) return;
     m.insertAdjacentHTML('afterbegin', lhHTML()); m.dataset.lh = '1';
